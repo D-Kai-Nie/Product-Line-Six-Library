@@ -250,6 +250,7 @@
 /* ---------------- 结果区 ---------------- */
 
 .result-region {
+  padding-top: 12px;
   scroll-margin-top: calc(var(--topbar-h) + 74px);
 }
 

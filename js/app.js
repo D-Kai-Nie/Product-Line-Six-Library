@@ -109,7 +109,7 @@
       'viewSupply', 'viewAi', 'breadcrumb', 'productChips', 'productTip',
       'transferBanner', 'transferText', 'clearTransfer', 'libraryTabs', 'maintainerActions',
       'editMenuWrap', 'editToggleBtn', 'newRecordBtn', 'importBtn', 'batchDeleteBtn', 'fieldQueryBtn', 'conditionTags',
-      'resetConditions', 'resultToolbar', 'resultHead', 'resultCount', 'resultMeta',
+      'resetConditions', 'resultToolbar',
       'matchHint', 'tableWrap', 'dataTable', 'tableHead', 'tableBody', 'emptyState', 'pager', 'resultRegion',
       'fieldDrawerMask', 'fieldDrawerSub', 'drawerQuickInput', 'drawerQuickClear', 'drawerExact',
       'fieldDrawerClose', 'drawerNote', 'drawerFields', 'drawerReset', 'drawerCancel', 'drawerCurrent',
@@ -531,33 +531,7 @@
   }
 
   function renderResultHead() {
-    let count = '尚未查询';
-    let meta = '';
-    if (state.loading || state.resultStatus === 'loading') {
-      count = '查询中…';
-    } else if (state.resultStatus === 'success' || state.resultStatus === 'empty') {
-      count = '共 <strong>' + state.total + '</strong> 条';
-      const last = state.lastQuery || {};
-      const hasFilters = !!(last.filters && last.filters.length);
-      const modeText = last.exact
-        ? '精确匹配'
-        : (last.keyword ? '模糊匹配 · 匹配度排序' : (hasFilters ? '字段条件' : '全部记录'));
-      const sortText = state.explicitSort
-        ? '按 ' + fieldName(state.sortField, currentSchema()) + (state.sortDirection === 'asc' ? ' 升序' : ' 降序')
-        : '';
-      meta = '<span class="meta-mode"><strong>' + U.escapeHtml(modeText) + '</strong></span>' +
-        (sortText ? '<span>' + U.escapeHtml(sortText) + '</span>' : '') +
-        (last.requestId ? '<span class="request-id">' + U.escapeHtml(last.requestId) + '</span>' : '') +
-        (window.innerWidth < 1600 ? '<span class="meta-note" title="详情中仍可查看所有字段">已折叠次要列</span>' : '');
-    } else if (state.resultStatus === 'dataset') {
-      const dataset = currentDataset();
-      const status = dataset ? D.STATUS_META[dataset.status] : null;
-      count = status ? status.label : '数据集未就绪';
-    } else if (state.resultStatus === 'error') {
-      count = '查询失败';
-    }
-    dom.resultCount.innerHTML = count;
-    dom.resultMeta.innerHTML = meta;
+    // 结果概览行已移除；结果数量保留在分页器中。
   }
 
   function fieldName(code, schema) {
