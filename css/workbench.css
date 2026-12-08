@@ -1,0 +1,870 @@
+/* =========================================================
+   workbench.css — 主工作台布局
+   ========================================================= */
+
+/* ---------------- 查询命令条 ---------------- */
+
+.query-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 82px 14px 20px;
+  border-bottom: 1px solid #eef3f8;
+}
+
+.query-bar__intro {
+  flex: 0 0 178px;
+  min-width: 0;
+  padding-right: 18px;
+  border-right: 1px solid #edf2f6;
+}
+
+.query-bar__title {
+  color: #1f3448;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.query-bar__hint {
+  margin-top: 3px;
+  color: #94a2b0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.query-bar__form {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.query-bar__error {
+  position: absolute;
+  left: 219px;
+  bottom: -11px;
+  z-index: 4;
+  padding: 4px 9px;
+  border: 1px solid #f0d0d0;
+  border-radius: 3px;
+  background: #fff7f7;
+  color: #c04343;
+  font-size: 11.5px;
+  box-shadow: 0 2px 6px rgba(180, 60, 60, 0.08);
+}
+
+/* ---------------- 转入条件提示 ---------------- */
+
+.transfer-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 20px 0;
+  padding: 9px 12px;
+  border: 1px solid #cfe6f8;
+  border-radius: 5px;
+  background: #f3faff;
+  color: #45647c;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.transfer-banner__icon {
+  color: var(--blue);
+}
+
+.transfer-banner .link-btn {
+  margin-left: auto;
+}
+
+/* ---------------- 19 产品线 ---------------- */
+
+.product-section {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 14px 20px 8px;
+}
+
+.product-section .section-label {
+  padding-top: 1px;
+}
+
+.product-section .chips {
+  padding-top: 0;
+}
+
+/* ---------------- 六库 ---------------- */
+
+.library-section {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 10px 20px;
+  border-top: 1px solid #eef3f8;
+  border-bottom: 1px solid #eef3f8;
+}
+
+.library-section .section-label {
+  height: 33px;
+}
+
+.library-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------------- 结果工具栏 ---------------- */
+
+.result-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 9px 20px 7px;
+}
+
+.condition-tags {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.condition-empty {
+  color: #a0adba;
+  font-size: 11.5px;
+}
+
+.condition-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 340px;
+  height: 24px;
+  padding: 0 7px 0 9px;
+  border: 1px solid #d4e8f8;
+  border-radius: 12px;
+  background: #f3faff;
+  color: #3d6583;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.condition-tag__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.condition-tag__close {
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #7e9db5;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.condition-tag__close:hover {
+  background: #dceffd;
+  color: #2d668f;
+}
+
+.result-toolbar > .link-btn {
+  flex: 0 0 auto;
+  padding-right: 2px;
+}
+
+/* ---------------- 数据集状态条 ---------------- */
+
+.dataset-strip {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 20px 8px;
+  padding: 7px 12px;
+  border: 1px solid #e8eff6;
+  border-radius: 5px;
+  background: #f8fbfe;
+  color: #6e8396;
+  font-size: 11.5px;
+}
+
+.dataset-strip__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dataset-strip__name {
+  color: #2d4257;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.dataset-strip__code {
+  color: #9aa8b5;
+  font-size: 10.5px;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+}
+
+.dataset-strip__meta {
+  color: #8a9bab;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.dataset-strip__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.dataset-strip__right span {
+  color: #8a9bab;
+}
+
+.dataset-strip__right strong {
+  color: #5e7183;
+  font-weight: 700;
+}
+
+/* ---------------- 结果区 ---------------- */
+
+.result-region {
+  scroll-margin-top: calc(var(--topbar-h) + 74px);
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 38px;
+  padding: 4px 20px 8px;
+}
+
+.result-head__left {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+}
+
+.result-head__title {
+  color: #22374b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.result-head__count {
+  color: #8a9bab;
+  font-size: 11.5px;
+}
+
+.result-head__count strong {
+  color: #087ac4;
+  font-weight: 800;
+}
+
+.result-head__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #8a9bab;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.result-head__meta .meta-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: #f2f8fd;
+  color: #648096;
+}
+
+.result-head__meta .meta-mode strong {
+  color: #3e6683;
+  font-weight: 700;
+}
+
+.table-wrap {
+  border-top: 1px solid #e5edf5;
+}
+
+/* ---------------- 查询状态 ---------------- */
+
+.query-state-icon {
+  width: 92px;
+  height: 92px;
+}
+
+.empty-state--compact {
+  min-height: 300px;
+}
+
+.empty-state__status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.empty-state__status-row .badge {
+  height: 22px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.loading-state {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: #7f90a1;
+  font-size: 12px;
+}
+
+.loading-state__spinner {
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid #dcebf8;
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------------- 维护角色提示 ---------------- */
+
+.role-maintainer .maintainer-only {
+  display: inline-flex !important;
+}
+
+.role-maintainer .query-only {
+  display: none !important;
+}
+
+body[data-role="query_user"] .maintainer-only {
+  display: none !important;
+}
+
+/* ---------------- 卡片式提示（数据集状态） ---------------- */
+
+.dataset-state-card {
+  max-width: 660px;
+  margin: 18px auto 8px;
+  padding: 18px 22px;
+  border: 1px solid #e8eff6;
+  border-radius: 8px;
+  background: #fbfdff;
+  text-align: left;
+}
+
+.dataset-state-card__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 7px;
+}
+
+.dataset-state-card__title {
+  color: #2d4257;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.dataset-state-card__desc {
+  color: #7f90a1;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.dataset-state-card__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px dashed #e4edf5;
+  color: #8a9bab;
+  font-size: 11.5px;
+}
+
+.dataset-state-card__facts strong {
+  color: #5e7183;
+  font-weight: 700;
+}
+
+/* ---------------- 细节修补 ---------------- */
+
+.result-head + .match-hint {
+  margin-top: -2px;
+}
+
+.result-head__meta .request-id {
+  font-family: Consolas, "Microsoft YaHei", monospace;
+  color: #9aa8b5;
+}
+
+.pager:empty {
+  display: none;
+}
+
+@media (max-width: 1600px) {
+  .query-bar {
+    gap: 14px;
+    padding-right: 76px;
+  }
+
+  .query-bar__intro {
+    flex-basis: 164px;
+  }
+
+  .query-bar__error {
+    left: 195px;
+  }
+
+  .search-input {
+    min-width: 300px;
+  }
+
+  .product-section,
+  .library-section {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+  }
+
+  .dataset-strip__right {
+    display: none;
+  }
+}
+.product-section .section-label {
+  flex-wrap: nowrap;
+  align-content: normal;
+  align-items: center;
+  height: 36px;
+  padding-top: 0;
+  row-gap: 0;
+}
+
+/* 1440 级桌面：折叠次要列，保留关键列与固定操作列 */
+.meta-note {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border: 1px solid #e3ecf4;
+  border-radius: 9px;
+  background: #f8fbfe;
+  color: #9aa8b5;
+  font-size: 9.5px;
+}
+
+@media (max-width: 1599px) {
+  .data-table .col-low {
+    display: none !important;
+  }
+
+  .data-table th.col-seq { width: 48px !important; }
+  .data-table th.col-match { width: 76px !important; }
+  .data-table th.col-unitLevel2 { width: 96px !important; }
+  .data-table th.col-projectName { width: 150px !important; }
+  .data-table th.col-resourceCategory { width: 96px !important; }
+  .data-table th.col-supplyContent { width: 175px !important; }
+  .data-table th.col-supplierName { width: 158px !important; }
+  .data-table th.col-actualPerformanceAmountWan { width: 92px !important; }
+  .data-table th.col-updatedAt { width: 132px !important; }
+  .data-table th.col-expertName { width: 90px !important; }
+  .data-table th.col-expertPosition { width: 96px !important; }
+  .data-table th.col-professionalTitle { width: 76px !important; }
+  .data-table th.col-expertCategory { width: 76px !important; }
+  .data-table th.col-domainTags { width: 180px !important; }
+  .data-table th.col-costItemCategory { width: 150px !important; }
+  .data-table th.col-featureDescription { width: 230px !important; }
+  .data-table th.col-priceSource { width: 150px !important; }
+  .data-table th.col-priceDate { width: 96px !important; }
+  .data-table th.col-__priceStatus { width: 84px !important; }
+  .data-table th.col-category { width: 86px !important; }
+  .data-table th.col-subject { width: 190px !important; }
+  .data-table th.col-keywords { width: 140px !important; }
+  .data-table th.col-contentSummary { width: 260px !important; }
+  .data-table th.col-knowledgeType { width: 86px !important; }
+  .data-table th.col-publicationDate { width: 96px !important; }
+  .data-table th.col-contentTags { width: 140px !important; }
+  .data-table th.col-keyClauses { width: 260px !important; }
+  .data-table th.col-version { width: 64px !important; }
+  .data-table th.col-actions,
+  .data-table td.col-actions { width: 80px !important; }
+  .data-table.is-maintainer th.col-actions,
+  .data-table.is-maintainer td.col-actions { width: 140px !important; }
+}
+
+@media (max-width: 1599px) {
+  .data-table.is-maintainer th.col-seq { width: 46px !important; }
+  .data-table.is-maintainer th.col-match { width: 72px !important; }
+  .data-table.is-maintainer th.col-unitLevel2 { width: 92px !important; }
+  .data-table.is-maintainer th.col-projectName { width: 148px !important; }
+  .data-table.is-maintainer th.col-resourceCategory { width: 92px !important; }
+  .data-table.is-maintainer th.col-supplyContent { width: 168px !important; }
+  .data-table.is-maintainer th.col-supplierName { width: 150px !important; }
+  .data-table.is-maintainer th.col-actualPerformanceAmountWan { width: 90px !important; }
+  .data-table.is-maintainer th.col-updatedAt { width: 132px !important; }
+  .data-table.is-maintainer th.col-actions,
+  .data-table.is-maintainer td.col-actions { width: 138px !important; }
+  .data-table.is-maintainer .op-link { padding: 0 4px; font-size: 11.5px; }
+}
+
+/* 让初始空态 / 少结果页在 board 内自然撑满，而不是在下方留下大片空白 */
+.view--supply {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 140px);
+}
+
+.view--supply .result-region.is-empty-view {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.view--supply .result-region.is-empty-view .empty-state {
+  flex: 1 1 auto;
+}
+
+/* =========================================================
+   PNG 现有页面主工作台基线
+   ========================================================= */
+
+.view--supply {
+  min-height: calc(100vh - 110px);
+}
+
+.query-bar {
+  gap: 18px;
+  padding: 18px 20px 14px 20px;
+}
+
+.query-bar__intro {
+  flex: 0 0 172px;
+  padding-right: 18px;
+  border-right-color: #f0f0f0;
+}
+
+.query-bar__title {
+  color: #262626;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.query-bar__hint {
+  color: #8c8c8c;
+  font-size: 11.5px;
+}
+
+.query-bar__form {
+  gap: 12px;
+}
+
+.query-bar__error {
+  left: 210px;
+  border-color: #ffccc7;
+  border-radius: 2px;
+  background: #fff2f0;
+  color: #cf1322;
+  font-size: 12px;
+}
+
+.transfer-banner {
+  margin: 10px 20px 0;
+  border-color: #91d5ff;
+  border-radius: 2px;
+  background: #e6f7ff;
+  color: #595959;
+  font-size: 12.5px;
+}
+
+.transfer-banner__icon {
+  color: var(--blue);
+}
+
+.product-section {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px 20px 8px;
+}
+
+.product-section .section-label {
+  flex-wrap: nowrap;
+  align-content: normal;
+  align-items: center;
+  height: 36px;
+  padding-top: 0;
+  row-gap: 0;
+}
+
+.library-section {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 20px;
+  border-top-color: #f0f0f0;
+  border-bottom-color: #f0f0f0;
+}
+
+.library-section .section-label {
+  height: 36px;
+}
+
+.library-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.library-maintainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.library-maintainer[hidden] {
+  display: none !important;
+}
+
+.result-toolbar {
+  min-height: 46px;
+  padding: 10px 20px 8px;
+  gap: 10px;
+}
+
+.result-toolbar__label {
+  flex: 0 0 auto;
+  padding-right: 2px;
+}
+
+.condition-tags {
+  gap: 6px;
+}
+
+.condition-empty {
+  color: #bfbfbf;
+  font-size: 12.5px;
+}
+
+.dataset-strip {
+  min-height: 40px;
+  margin: 0 20px 8px;
+  padding: 7px 12px;
+}
+
+.dataset-strip__right span {
+  color: #bfbfbf;
+  font-size: 11.5px;
+}
+
+.dataset-strip__right strong {
+  color: #595959;
+}
+
+.result-head {
+  min-height: 38px;
+  padding: 4px 20px 10px;
+}
+
+.result-head__title {
+  color: #262626;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.result-head__count {
+  color: #8c8c8c;
+  font-size: 13px;
+}
+
+.result-head__count strong {
+  color: var(--blue);
+  font-weight: 400;
+}
+
+.result-head__meta {
+  color: #8c8c8c;
+  font-size: 12px;
+}
+
+.result-head__meta .meta-mode {
+  background: #f5f5f5;
+  color: #8c8c8c;
+  border-radius: 2px;
+}
+
+.result-head__meta .meta-mode strong {
+  color: #595959;
+}
+
+.table-wrap {
+  border-top-color: #f0f0f0;
+}
+
+.meta-note {
+  border-color: #f0f0f0;
+  border-radius: 2px;
+  background: #fafafa;
+  color: #bfbfbf;
+  font-size: 10px;
+}
+
+@media (max-width: 1599px) {
+  .query-bar {
+    gap: 12px;
+    padding: 16px 18px 12px 18px;
+  }
+
+  .query-bar__intro {
+    flex-basis: 154px;
+  }
+
+  .query-bar__title {
+    font-size: 16px;
+  }
+
+  .query-bar__error {
+    left: 188px;
+  }
+
+  .search-input {
+    min-width: 280px;
+  }
+
+  .product-section,
+  .library-section {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+  }
+
+  .dataset-strip__right {
+    display: none;
+  }
+
+  .data-table th.col-projectName { width: 140px !important; }
+  .data-table th.col-supplyContent { width: 170px !important; }
+  .data-table th.col-supplierName { width: 150px !important; }
+  .data-table th.col-actualPerformanceAmountWan { width: 92px !important; }
+
+  .data-table.is-maintainer th.col-seq { width: 46px !important; }
+  .data-table.is-maintainer th.col-match { width: 72px !important; }
+  .data-table.is-maintainer th.col-unitLevel2 { width: 92px !important; }
+  .data-table.is-maintainer th.col-projectName { width: 136px !important; }
+  .data-table.is-maintainer th.col-resourceCategory { width: 90px !important; }
+  .data-table.is-maintainer th.col-supplyContent { width: 160px !important; }
+  .data-table.is-maintainer th.col-supplierName { width: 136px !important; }
+  .data-table.is-maintainer th.col-actualPerformanceAmountWan { width: 88px !important; }
+  .data-table.is-maintainer th.col-updatedAt { width: 132px !important; }
+  .data-table.is-maintainer th.col-actions,
+  .data-table.is-maintainer td.col-actions { width: 132px !important; }
+
+  .data-table.is-maintainer th.col-featureDescription { width: 226px !important; }
+  .data-table.is-maintainer th.col-priceSource { width: 146px !important; }
+}
+
+/* 浮动侧栏后内容变窄：按无横向滚动的目标重排表格列宽 */
+@media (max-width: 1599px) {
+  .data-table.is-maintainer .col-actualPerformanceAmountWan {
+    display: none !important;
+  }
+
+  .data-table.is-maintainer th.col-featureDescription { width: 196px !important; }
+  .data-table.is-maintainer th.col-priceSource { width: 132px !important; }
+  .data-table.is-maintainer th.col-contentSummary { width: 246px !important; }
+}
+
+@media (min-width: 1600px) {
+  .data-table th.col-seq { width: 50px !important; }
+  .data-table th.col-match { width: 80px !important; }
+  .data-table th.col-unitLevel2 { width: 100px !important; }
+  .data-table th.col-projectName { width: 185px !important; }
+  .data-table th.col-province { width: 110px !important; }
+  .data-table th.col-resourceScarcity { width: 90px !important; }
+  .data-table th.col-resourceCategory { width: 100px !important; }
+  .data-table th.col-supplyContent { width: 245px !important; }
+  .data-table th.col-supplierName { width: 175px !important; }
+  .data-table th.col-actualPerformanceAmountWan { width: 100px !important; }
+  .data-table th.col-updatedAt { width: 140px !important; }
+  .data-table th.col-actions,
+  .data-table td.col-actions { width: 86px !important; }
+  .data-table.is-maintainer th.col-actions,
+  .data-table.is-maintainer td.col-actions { width: 136px !important; }
+
+  .data-table th.col-costItemCategory { width: 170px !important; }
+  .data-table th.col-featureDescription { width: 260px !important; }
+  .data-table th.col-subcontractMode { width: 90px !important; }
+  .data-table th.col-employerSuppliedMaterial { width: 76px !important; }
+  .data-table th.col-measurementUnit { width: 80px !important; }
+  .data-table th.col-taxStatus { width: 80px !important; }
+  .data-table th.col-priceSource { width: 160px !important; }
+  .data-table th.col-priceDate { width: 100px !important; }
+  .data-table th.col-__priceStatus { width: 84px !important; }
+
+  .data-table th.col-category { width: 100px !important; }
+  .data-table th.col-subject { width: 220px !important; }
+  .data-table th.col-planningCategory { width: 90px !important; }
+  .data-table th.col-applicableStage { width: 90px !important; }
+  .data-table th.col-keywords { width: 180px !important; }
+  .data-table th.col-contentSummary { width: 250px !important; }
+  .data-table th.col-source { width: 120px !important; }
+
+  .data-table th.col-knowledgeType { width: 90px !important; }
+  .data-table th.col-publicationDate { width: 100px !important; }
+
+  .data-table th.col-contentCategory { width: 90px !important; }
+  .data-table th.col-contentTags { width: 180px !important; }
+  .data-table th.col-keyClauses { width: 280px !important; }
+  .data-table th.col-version { width: 70px !important; }
+
+  .data-table th.col-expertName { width: 90px !important; }
+  .data-table th.col-expertPosition { width: 100px !important; }
+  .data-table th.col-professionalTitle { width: 80px !important; }
+  .data-table th.col-expertCategory { width: 80px !important; }
+  .data-table th.col-domainTags { width: 200px !important; }
+}
+
+
+/* 1440 表格已收窄到无横向滚动，操作列不再需要 sticky 右吸附，避免盖住更新时间 */
+@media (max-width: 1599px) {
+  .data-table td.col-actions {
+    position: static;
+    box-shadow: none;
+  }
+
+  .data-table th.col-actions {
+    right: auto;
+  }
+}
