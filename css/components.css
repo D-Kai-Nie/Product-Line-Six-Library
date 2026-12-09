@@ -1283,24 +1283,6 @@ mark {
   gap: 9px;
 }
 
-.drawer-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 9px 11px;
-  border: 1px solid #e3eff9;
-  border-radius: 5px;
-  background: #f7fbff;
-  color: #6e8396;
-  font-size: 11.5px;
-  line-height: 1.6;
-}
-
-.drawer-note strong {
-  color: #40617d;
-}
-
 /* 字段查询网格 */
 
 .field-grid {
@@ -3111,16 +3093,6 @@ mark {
   border-left: 1px solid #f0f0f0;
 }
 
-.drawer-body--query .drawer-note {
-  margin: 7px 0 18px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #8c8c8c;
-  font-size: 11.5px;
-  line-height: 1.7;
-}
-
 .drawer-body--query .field-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3304,7 +3276,7 @@ mark {
   position: absolute;
   top: calc(100% + 5px);
   right: 0;
-  z-index: 60;
+  z-index: 78;
   min-width: 132px;
   padding: 4px 0;
   background: #fff;
@@ -3343,4 +3315,565 @@ mark {
   background: #fff;
   color: #bfbfbf;
   cursor: not-allowed;
+}
+
+
+/* =========================================================
+   动态列 / 表格横向滚动 / 列设置（2026-12）
+   表头与表体拆分为两张同宽表格：
+   - 表头外层 sticky，保持滚动吸顶
+   - 表体外层原生横向滚动，表头随横向滚动同步位移
+   ========================================================= */
+
+.table-wrap {
+  border-top: 1px solid #f0f0f0;
+}
+
+.table-head-sticky {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 66;
+  overflow: hidden;
+  background: var(--head-bg);
+  box-shadow: 0 6px 10px -10px rgba(0, 0, 0, 0.28);
+}
+
+.table-body-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.table-body-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 常驻底部的横向滚动条：长表格滚动到任意位置都可横向浏览 */
+.table-xscroll {
+  position: sticky;
+  bottom: 0;
+  z-index: 35;
+  height: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #fafafa;
+  border-top: 1px solid #f0f0f0;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d4df #f5f7fa;
+}
+
+.table-xscroll[hidden] {
+  display: none !important;
+}
+
+.table-xscroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.table-xscroll::-webkit-scrollbar-track {
+  background: #f5f7fa;
+}
+
+.table-xscroll::-webkit-scrollbar-thumb {
+  background: #c9d4df;
+  border-radius: 5px;
+}
+
+.table-xscroll::-webkit-scrollbar-thumb:hover {
+  background: #aebccb;
+}
+
+.table-xspacer {
+  height: 1px;
+}
+
+.table-body-scroll .data-table {
+  min-width: 100%;
+}
+
+/* 表头在独立表格内，由外层负责吸顶，不再使用 th sticky */
+.table-head-sticky .data-table thead th {
+  position: relative !important;
+  top: auto !important;
+  z-index: auto !important;
+  border-top: 0;
+}
+
+/* ID 选择器覆盖历史断点中的 !important 列宽与折叠规则 */
+#dataTableHead thead th {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+#dataTable .col-low,
+#dataTableHead .col-low,
+#dataTable.is-maintainer .col-actualPerformanceAmountWan,
+#dataTableHead.is-maintainer .col-actualPerformanceAmountWan {
+  display: table-cell !important;
+}
+
+/* 列宽完全由 colgroup + JS 控制，覆盖历史断点宽度 */
+.data-table thead th {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+.data-table tbody td {
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* 取消窄屏自动折叠列：改为横向滚动 */
+.data-table .col-low {
+  display: table-cell !important;
+}
+
+.data-table.is-maintainer .col-actualPerformanceAmountWan {
+  display: table-cell !important;
+}
+
+/* 横向滚动后，序号 / 勾选 / 操作列随表格滚动，避免 sticky 偏移错位 */
+.data-table th.col-check,
+.data-table td.col-check,
+.data-table th.col-seq,
+.data-table td.col-seq,
+.data-table th.col-actions,
+.data-table td.col-actions {
+  position: static !important;
+  left: auto !important;
+  right: auto !important;
+  box-shadow: none !important;
+}
+
+.data-table th.col-check,
+.data-table th.col-seq,
+.data-table th.col-actions {
+  z-index: auto !important;
+}
+
+/* 列宽拖拽手柄 */
+.data-table thead th .col-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  z-index: 5;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.data-table thead th .col-resizer::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+
+.data-table thead th:hover .col-resizer::after,
+.data-table thead th.is-resizing .col-resizer::after {
+  background: #bfbfbf;
+}
+
+.data-table thead th.is-resizing {
+  background: #eef6ff;
+}
+
+body.is-col-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* 列设置入口与面板 */
+.column-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.column-menu[hidden] {
+  display: none !important;
+}
+
+.column-menu__icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.column-panel {
+  position: fixed;
+  z-index: 78;
+  width: 520px;
+  max-height: min(430px, calc(100vh - 320px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 3px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16), 0 4px 10px -4px rgba(0, 0, 0, 0.12);
+}
+
+.column-panel[hidden] {
+  display: none !important;
+}
+
+.column-panel__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 16px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.column-panel__head strong {
+  color: #262626;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.column-panel__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.column-panel__body::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff);
+  pointer-events: none;
+}
+
+.column-col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0 8px;
+}
+
+.column-col + .column-col {
+  border-left: 1px solid #f0f0f0;
+}
+
+.column-col__title {
+  padding: 0 16px 8px;
+  color: #8c8c8c;
+  font-size: 12px;
+}
+
+.column-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.column-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.column-list::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 3px;
+}
+
+.column-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 16px;
+  color: #262626;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.column-check:hover {
+  background: #f5f9ff;
+}
+
+.column-check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.column-drag-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0 8px;
+  padding: 0 10px 0 6px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #262626;
+  font-size: 13px;
+  cursor: grab;
+}
+
+.column-drag-item:hover {
+  background: #f5f9ff;
+}
+
+.column-drag-item.is-dragging {
+  opacity: 0.45;
+}
+
+.column-drag-item.is-drop-target {
+  border-top-color: var(--blue);
+}
+
+.column-drag-handle {
+  flex: 0 0 auto;
+  color: #bfbfbf;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.column-drag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 查询面板：底部固定操作区 */
+.drawer--field {
+  grid-template-rows: 64px minmax(0, 1fr) 56px;
+}
+
+.drawer-foot--query {
+  height: 56px;
+  padding: 0 24px;
+  background: #fff;
+}
+
+.query-current {
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+}
+
+
+/* =========================================================
+   表头交互：列设置 / 排序切换 / 条件栏（2026-12）
+   ========================================================= */
+
+.data-table th.col-seq {
+  padding: 0 8px;
+  text-align: center;
+}
+
+.col-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: #595959;
+  cursor: pointer;
+}
+
+.col-settings:hover,
+.col-settings.is-open {
+  border-color: #d9d9d9;
+  background: #fff;
+  color: var(--blue);
+}
+
+.col-settings svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+
+.col-settings__caret {
+  width: 0;
+  height: 0;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  border-top: 4px solid currentColor;
+}
+
+.col-sort {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 18px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.col-sort__asc,
+.col-sort__desc {
+  width: 0;
+  height: 0;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+}
+
+.col-sort__asc {
+  border-bottom: 4.5px solid #bfbfbf;
+}
+
+.col-sort__desc {
+  border-top: 4.5px solid #bfbfbf;
+}
+
+.col-sort:hover {
+  background: #eef6ff;
+}
+
+.col-sort:hover .col-sort__asc {
+  border-bottom-color: #8c8c8c;
+}
+
+.col-sort:hover .col-sort__desc {
+  border-top-color: #8c8c8c;
+}
+
+.col-sort.is-asc .col-sort__asc {
+  border-bottom-color: var(--blue);
+}
+
+.col-sort.is-desc .col-sort__desc {
+  border-top-color: var(--blue);
+}
+
+/* 查询条件按钮 */
+.btn--query {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-query__icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.btn-query__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.btn-query__badge[hidden] {
+  display: none !important;
+}
+
+.btn:disabled {
+  border-color: #d9d9d9 !important;
+  background: #f5f5f5 !important;
+  color: #bfbfbf !important;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+/* 条件栏吸顶，并给表头让出高度 */
+.result-toolbar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 67;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+body.has-condition-bar .table-head-sticky {
+  top: calc(var(--topbar-h) + var(--condition-bar-h, 46px));
+}
+
+/* 条件栏右侧给蓝宝留出安全区，避免遮挡摘要与重置 */
+body.has-condition-bar .result-toolbar {
+  padding-right: 76px;
+}
+
+.result-toolbar__summary {
+  flex: 0 0 auto;
+  color: #595959;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.result-toolbar__summary:empty {
+  display: none;
+}
+
+
+/* =========================================================
+   吸底分页 / 键盘列宽（2026-12）
+   ========================================================= */
+
+/* 多页时吸底分页；横向滚动条上移，避免重叠 */
+.pager.is-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 34;
+  background: #fff;
+  border-top: 1px solid #f0f0f0;
+}
+
+body.has-sticky-pager .table-xscroll {
+  bottom: var(--pager-h, 54px);
+}
+
+.col-resizer:focus-visible {
+  outline: none;
+}
+
+.col-resizer:focus-visible::after {
+  background: var(--blue);
 }

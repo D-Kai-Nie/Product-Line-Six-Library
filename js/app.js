@@ -15,6 +15,12 @@
     role: 'query_user',
     businessLine: 'meeting_exhibition',
     library: 'resource',
+    columnPrefs: {},
+    columnPanelOpen: false,
+    columnTrigger: null,
+    columnDragCode: null,
+    suppressHeaderClickUntil: 0,
+    layerTriggers: {},
     keyword: '',
     keywordExact: false,
     filters: [],
@@ -109,10 +115,14 @@
       'viewSupply', 'viewAi', 'breadcrumb', 'productChips', 'productTip',
       'transferBanner', 'transferText', 'clearTransfer', 'libraryTabs', 'maintainerActions',
       'editMenuWrap', 'editToggleBtn', 'newRecordBtn', 'importBtn', 'batchDeleteBtn', 'fieldQueryBtn', 'conditionTags',
-      'resetConditions', 'resultToolbar',
-      'matchHint', 'tableWrap', 'dataTable', 'tableHead', 'tableBody', 'emptyState', 'pager', 'resultRegion',
+      'columnPanel', 'columnReset', 'columnAvailCount', 'columnShowCount',
+      'columnAvailList', 'columnShowList',
+      'resetConditions', 'resultToolbar', 'toolbarSummary', 'queryConditionBadge',
+      'matchHint', 'tableWrap', 'tableHeadSticky', 'dataTableHead', 'tableHeadCols', 'tableBodyCols', 'tableBodyScroll',
+      'tableXScroll', 'tableXSpacer',
+      'dataTable', 'tableHead', 'tableBody', 'emptyState', 'pager', 'resultRegion',
       'fieldDrawerMask', 'fieldDrawerSub', 'drawerQuickInput', 'drawerQuickClear', 'drawerExact',
-      'fieldDrawerClose', 'drawerNote', 'drawerFields', 'drawerReset', 'drawerCancel', 'drawerCurrent',
+      'fieldDrawerClose', 'drawerFields', 'drawerReset', 'drawerCancel', 'drawerCurrent',
       'drawerSearch', 'detailDrawerMask', 'detailSub', 'detailBody', 'detailHint',
       'detailClose', 'detailCloseBtn', 'detailPdfBtn', 'detailPrintBtn', 'detailEditBtn',
       'editDrawerMask', 'editDrawerTitle', 'editSub', 'editBody', 'editClose', 'editCancel',
@@ -146,6 +156,7 @@
     }
     closeAllLayers();
     closeEditMenu();
+    closeColumnPanel();
     hideTooltip();
     window.scrollTo(0, 0);
     if (isAi && window.ZLT.ai && typeof window.ZLT.ai.onRoute === 'function') {
@@ -173,8 +184,9 @@
 
   function renderProductChips() {
     dom.productChips.innerHTML = D.BUSINESS_LINES.map(function (bl) {
-      return '<button type="button" class="chip' + (state.businessLine === bl.id ? ' is-active' : '') +
-        '" data-bl="' + U.escapeHtml(bl.id) + '">' + U.escapeHtml(bl.name) + '</button>';
+      const active = state.businessLine === bl.id;
+      return '<button type="button" class="chip' + (active ? ' is-active' : '') +
+        '" data-bl="' + U.escapeHtml(bl.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + U.escapeHtml(bl.name) + '</button>';
     }).join('');
   }
 
@@ -241,8 +253,17 @@
   }
 
   function renderDatasetStrip() {
-    // 数据集说明条已移除；此处只同步维护动作的可用状态。
+    // 数据集说明条已移除；此处同步维护动作与查询按钮状态。
     renderMaintainerActions();
+    renderQueryAction();
+  }
+
+  function renderQueryAction() {
+    if (!dom.fieldQueryBtn) return;
+    const dataset = currentDataset();
+    const ready = !!dataset && dataset.status === 'ready';
+    dom.fieldQueryBtn.disabled = !ready;
+    dom.fieldQueryBtn.title = ready ? '' : '该数据集尚未就绪，暂不能查询';
   }
 
   /* =========================================================
@@ -318,6 +339,8 @@
   }
 
   function resetContextState() {
+    closeColumnPanel();
+    resetTableScroll();
     state.keyword = '';
     state.keywordExact = false;
     state.filters = [];
@@ -406,7 +429,7 @@
 
   function validateQuery() {
     if (!state.businessLine) {
-      toast('请先选择产品线业态', 'error');
+      toast('请先选择产品线', 'error');
       const first = dom.productChips.querySelector('button');
       if (first) first.focus();
       return false;
@@ -421,9 +444,10 @@
 
   function executeQuery() {
     if (state.loading) return;
+    resetTableScroll();
     const dataset = currentDataset();
     if (!state.businessLine || !dataset) {
-      toast('请先选择产品线业态', 'error');
+      toast('请先选择产品线', 'error');
       return;
     }
     if (dataset.status !== 'ready') {
@@ -527,11 +551,41 @@
         '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
     });
     dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
-    if (dom.resultToolbar) dom.resultToolbar.hidden = !parts.length;
+    const showBar = parts.length > 0;
+    if (dom.resultToolbar) dom.resultToolbar.hidden = !showBar;
+    document.body.classList.toggle('has-condition-bar', showBar);
+    if (showBar && dom.resultToolbar) {
+      document.documentElement.style.setProperty('--condition-bar-h', dom.resultToolbar.offsetHeight + 'px');
+    }
+    const badgeCount = (state.keyword ? 1 : 0) + state.filters.length;
+    if (dom.queryConditionBadge) {
+      dom.queryConditionBadge.textContent = badgeCount;
+      dom.queryConditionBadge.hidden = badgeCount === 0;
+    }
+    syncConditionBarHeight();
+  }
+
+  function syncConditionBarHeight() {
+    if (!dom.resultToolbar || dom.resultToolbar.hidden) return;
+    document.documentElement.style.setProperty('--condition-bar-h', dom.resultToolbar.offsetHeight + 'px');
   }
 
   function renderResultHead() {
-    // 结果概览行已移除；结果数量保留在分页器中。
+    if (!dom.toolbarSummary) return;
+    let text = '';
+    if (state.loading || state.resultStatus === 'loading') {
+      text = '查询中…';
+    } else if (state.resultStatus === 'success' || state.resultStatus === 'empty') {
+      const last = state.lastQuery || {};
+      const mode = last.exact ? '精确匹配' : (last.keyword ? '模糊匹配' : '字段条件');
+      text = '共 ' + state.total + ' 条 · ' + mode;
+    } else if (state.resultStatus === 'dataset') {
+      const dataset = currentDataset();
+      const status = dataset ? D.STATUS_META[dataset.status] : null;
+      text = status ? status.label : '数据集未就绪';
+    }
+    dom.toolbarSummary.textContent = text;
+    syncConditionBarHeight();
   }
 
   function fieldName(code, schema) {
@@ -593,7 +647,7 @@
         '<div class="dataset-state-card">' +
         '<div class="dataset-state-card__head"><span class="dataset-state-card__title">数据集准备信息</span></div>' +
         '<div class="dataset-state-card__facts">' +
-        '<span>业态：<strong>' + U.escapeHtml((D.getBusinessLine(state.businessLine) || {}).name || '—') + '</strong></span>' +
+        '<span>产品线：<strong>' + U.escapeHtml((D.getBusinessLine(state.businessLine) || {}).name || '—') + '</strong></span>' +
         '<span>库别：<strong>' + U.escapeHtml((D.getLibrary(state.library) || {}).name || '—') + '</strong></span>' +
         '<span>数据集代码：<strong>' + U.escapeHtml(dataset.key) + '</strong></span>' +
         '<span>schema：<strong>' + U.escapeHtml(dataset.datasetVersion || '—') + '</strong></span>' +
@@ -647,14 +701,234 @@
      表格与分页
      ========================================================= */
 
-  function tableColumns() {
+  const COLUMN_DEFAULT_WIDTH = {
+    unitLevel2: 104, unitLevel3: 118, projectName: 210, province: 110, cityDistrict: 110,
+    resourceScarcity: 96, resourceCategory: 100, supplyContent: 290, supplierName: 190,
+    actualPerformanceAmountWan: 112, cooperationYear: 90, contactName: 90, contactPhone: 120,
+    updatedAt: 140, __priceStatus: 92,
+    expertName: 110, expertPosition: 110, professionalTitle: 90, expertCategory: 96, domainTags: 240,
+    costItemCategory: 180, featureDescription: 300, subcontractMode: 100,
+    employerSuppliedMaterial: 84, measurementUnit: 84, taxStatus: 84,
+    priceSource: 170, priceDate: 110,
+    category: 100, subject: 220, planningCategory: 96, applicableStage: 96,
+    keywords: 180, contentSummary: 280, source: 120,
+    knowledgeType: 100, publicationDate: 100, contentTags: 160, keyClauses: 260, version: 70
+  };
+
+  function columnSchemaKey() {
+    const dataset = currentDataset();
+    return dataset ? dataset.schema : state.library;
+  }
+
+  function columnCatalog() {
     const schema = currentSchema();
-    const columns = schema.filter(function (f) { return f.listVisible; }).slice();
+    const list = [];
+    schema.forEach(function (field) {
+      // 「已隐藏」类字段不进入可选列，避免新增无意义的空列
+      if (field.maskRule === 'hidden') return;
+      list.push({
+        code: field.code,
+        name: field.name,
+        unit: field.unit || '',
+        type: field.type,
+        // 原型按字段类型通用排序；字段查询统一由「查询」面板完成
+        sortable: true,
+        queryable: !!field.queryable,
+        keywordSearchable: !!field.keywordSearchable,
+        defaultWidth: COLUMN_DEFAULT_WIDTH[field.code] || field.width || 140,
+        defaultVisible: !!field.listVisible
+      });
+    });
     if (state.library === 'price') {
-      columns.push({ code: '__priceStatus', name: '价格状态', type: 'status', width: 92, sortable: false });
+      list.push({
+        code: '__priceStatus', name: '价格状态', type: 'status', unit: '',
+        sortable: false, queryable: false, keywordSearchable: false,
+        defaultWidth: COLUMN_DEFAULT_WIDTH.__priceStatus, defaultVisible: true
+      });
     }
-    columns.push({ code: 'updatedAt', name: '数据更新时间', type: 'datetime', width: 150, sortable: true });
-    return columns;
+    list.push({
+      code: 'updatedAt', name: '数据更新时间', type: 'datetime', unit: '',
+      sortable: true, queryable: false, keywordSearchable: false,
+      defaultWidth: COLUMN_DEFAULT_WIDTH.updatedAt, defaultVisible: true
+    });
+    return list;
+  }
+
+  function defaultColumnPrefs(catalog) {
+    return {
+      order: catalog.map(function (c) { return c.code; }),
+      hidden: catalog.filter(function (c) { return !c.defaultVisible; }).map(function (c) { return c.code; }),
+      widths: {}
+    };
+  }
+
+  function getColumnPrefs(catalog) {
+    const saved = state.columnPrefs[columnSchemaKey()];
+    if (!saved) return defaultColumnPrefs(catalog);
+    const codes = catalog.map(function (c) { return c.code; });
+    const order = saved.order.filter(function (code) { return codes.indexOf(code) > -1; });
+    codes.forEach(function (code) {
+      if (order.indexOf(code) < 0) order.push(code);
+    });
+    return {
+      order: order,
+      hidden: saved.hidden.filter(function (code) { return codes.indexOf(code) > -1; }),
+      widths: Object.assign({}, saved.widths)
+    };
+  }
+
+  function saveColumnPrefs(prefs) {
+    state.columnPrefs[columnSchemaKey()] = prefs;
+  }
+
+  function visibleColumnCodes(catalog, prefs) {
+    return prefs.order.filter(function (code) { return prefs.hidden.indexOf(code) < 0; });
+  }
+
+  function tableColumns() {
+    const catalog = columnCatalog();
+    const prefs = getColumnPrefs(catalog);
+    const byCode = {};
+    catalog.forEach(function (c) { byCode[c.code] = c; });
+    return visibleColumnCodes(catalog, prefs).map(function (code) {
+      const c = byCode[code];
+      return Object.assign({}, c, { width: prefs.widths[code] || c.defaultWidth });
+    });
+  }
+
+  /* =========================================================
+     列设置面板
+     ========================================================= */
+
+  function canConfigureColumns() {
+    const dataset = currentDataset();
+    return !!dataset && dataset.status === 'ready' && state.resultStatus === 'success';
+  }
+
+  function renderColumnPanel() {
+    if (!dom.columnPanel || dom.columnPanel.hidden) return;
+    const catalog = columnCatalog();
+    const prefs = getColumnPrefs(catalog);
+    const visible = visibleColumnCodes(catalog, prefs);
+    const byCode = {};
+    catalog.forEach(function (c) { byCode[c.code] = c; });
+    dom.columnAvailCount.textContent = catalog.length;
+    dom.columnShowCount.textContent = visible.length;
+    dom.columnAvailList.innerHTML = catalog.map(function (c) {
+      const checked = prefs.hidden.indexOf(c.code) < 0;
+      return '<label class="column-check"><input type="checkbox" data-col="' + U.escapeHtml(c.code) + '"' +
+        (checked ? ' checked' : '') + '>' + U.escapeHtml(c.name) + '</label>';
+    }).join('');
+    dom.columnShowList.innerHTML = visible.map(function (code) {
+      const c = byCode[code];
+      return '<div class="column-drag-item" draggable="true" tabindex="0" data-col="' + U.escapeHtml(code) + '">' +
+        '<span class="column-drag-handle" aria-hidden="true">⠿</span>' +
+        '<span class="column-drag-name">' + U.escapeHtml(c.name) + '</span></div>';
+    }).join('');
+  }
+
+  function positionColumnPanel() {
+    if (!dom.columnPanel || dom.columnPanel.hidden) return;
+    const trigger = state.columnTrigger;
+    if (!trigger || !document.contains(trigger)) return;
+    const rect = trigger.getBoundingClientRect();
+    const row = trigger.closest('tr');
+    const anchorBottom = row ? Math.max(rect.bottom, row.getBoundingClientRect().bottom) : rect.bottom;
+    const width = 520;
+    let left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    let top = anchorBottom + 6;
+    let available = window.innerHeight - top - 12;
+    if (available < 240) {
+      top = Math.max(12, window.innerHeight - 240 - 12);
+      available = window.innerHeight - top - 12;
+    }
+    const maxHeight = Math.max(240, Math.min(430, available));
+    dom.columnPanel.style.left = left + 'px';
+    dom.columnPanel.style.top = top + 'px';
+    dom.columnPanel.style.maxHeight = maxHeight + 'px';
+  }
+
+  function openColumnPanel(trigger) {
+    if (!canConfigureColumns()) return;
+    state.columnPanelOpen = true;
+    state.columnTrigger = trigger || null;
+    dom.columnPanel.hidden = false;
+    positionColumnPanel();
+    if (trigger) {
+      trigger.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+    renderColumnPanel();
+    setTimeout(function () {
+      const first = dom.columnAvailList ? dom.columnAvailList.querySelector('input') : null;
+      if (first) {
+        try { first.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      }
+    }, 0);
+  }
+
+  function closeColumnPanel(focusTrigger) {
+    if (!state.columnPanelOpen) return;
+    state.columnPanelOpen = false;
+    if (dom.columnPanel) dom.columnPanel.hidden = true;
+    const trigger = state.columnTrigger;
+    state.columnTrigger = null;
+    if (trigger && document.contains(trigger)) {
+      trigger.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (focusTrigger) {
+        try { trigger.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      }
+    }
+  }
+
+  function applyColumnVisibility(code, visible, input) {
+    const catalog = columnCatalog();
+    const prefs = getColumnPrefs(catalog);
+    const visibleCodes = visibleColumnCodes(catalog, prefs);
+    if (!visible && visibleCodes.length <= 1) {
+      toast('至少保留一个字段', 'error');
+      if (input) input.checked = true;
+      return;
+    }
+    const idx = prefs.hidden.indexOf(code);
+    if (visible && idx > -1) prefs.hidden.splice(idx, 1);
+    if (!visible && idx < 0) prefs.hidden.push(code);
+    saveColumnPrefs(prefs);
+    renderColumnPanel();
+    renderTable();
+    const next = dom.columnAvailList ? dom.columnAvailList.querySelector('input[data-col="' + code + '"]') : null;
+    if (next) next.focus();
+    syncTableHeadScroll();
+  }
+
+  function moveColumn(dragCode, targetCode) {
+    if (!dragCode || !targetCode || dragCode === targetCode) return;
+    const catalog = columnCatalog();
+    const prefs = getColumnPrefs(catalog);
+    const visible = visibleColumnCodes(catalog, prefs);
+    const from = visible.indexOf(dragCode);
+    const to = visible.indexOf(targetCode);
+    if (from < 0 || to < 0) return;
+    visible.splice(from, 1);
+    const insertAt = from < to ? to : to;
+    visible.splice(insertAt, 0, dragCode);
+    let vi = 0;
+    prefs.order = prefs.order.map(function (code) {
+      return prefs.hidden.indexOf(code) > -1 ? code : visible[vi++];
+    });
+    saveColumnPrefs(prefs);
+    renderColumnPanel();
+    renderTable();
+    syncTableHeadScroll();
+  }
+
+  function resetColumnPrefs() {
+    delete state.columnPrefs[columnSchemaKey()];
+    renderColumnPanel();
+    renderTable();
+    syncTableHeadScroll();
+    toast('列设置已恢复默认', 'success');
   }
 
   function renderTable() {
@@ -665,13 +939,36 @@
     const keyword = state.lastQuery ? state.lastQuery.keyword : '';
     const exact = state.lastQuery ? state.lastQuery.exact : false;
 
+    const colDefs = [];
+    if (isMaintainer) colDefs.push({ code: '__check', width: 44 });
+    colDefs.push({ code: '__seq', width: 50 });
+    if (state.relevanceMode) colDefs.push({ code: '__match', width: 90 });
+    columns.forEach(function (field) {
+      colDefs.push({ code: field.code, width: field.width || 140 });
+    });
+    colDefs.push({ code: '__actions', width: isMaintainer ? 140 : 86 });
+    const colHtml = colDefs.map(function (def) {
+      return '<col data-col="' + U.escapeHtml(def.code) + '" style="width:' + def.width + 'px">';
+    }).join('');
+    const totalWidth = colDefs.reduce(function (sum, def) { return sum + def.width; }, 0);
+    if (dom.tableHeadCols) dom.tableHeadCols.innerHTML = colHtml;
+    if (dom.tableBodyCols) dom.tableBodyCols.innerHTML = colHtml;
+    if (dom.dataTableHead) dom.dataTableHead.style.width = totalWidth + 'px';
+    if (dom.dataTable) dom.dataTable.style.width = totalWidth + 'px';
+    syncTableScrollbar();
+
     const headCells = [];
     if (isMaintainer) {
       headCells.push('<th class="col-check"><input type="checkbox" class="row-check" data-role="check-all" aria-label="全选当前页"></th>');
     }
-    headCells.push('<th class="col-seq">序号</th>');
+    headCells.push('<th class="col-seq">' +
+      '<button type="button" class="col-settings' + (state.columnPanelOpen ? ' is-open' : '') + '"' +
+      ' aria-haspopup="dialog" aria-controls="columnPanel" aria-expanded="' + (state.columnPanelOpen ? 'true' : 'false') + '"' +
+      ' title="列设置" aria-label="列设置">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="0.6"></rect><rect x="9.5" y="1.5" width="5" height="5" rx="0.6"></rect><rect x="1.5" y="9.5" width="5" height="5" rx="0.6"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="0.6"></rect></svg>' +
+      '<span class="col-settings__caret" aria-hidden="true"></span></button></th>');
     if (state.relevanceMode) {
-      headCells.push('<th class="col-match" style="width:90px;">匹配度</th>');
+      headCells.push('<th class="col-match">匹配度</th>');
     }
     columns.forEach(function (field) {
       const sortable = field.sortable || field.code === 'updatedAt';
@@ -682,12 +979,14 @@
       if (sortable) classes.push('is-sortable');
       if (sorted) classes.push('is-sorted', state.sortDirection === 'asc' ? 'is-asc' : 'is-desc');
       if (field.type === 'decimal' || field.type === 'integer') classes.push('is-amount');
-      headCells.push('<th class="' + classes.join(' ') + '"' + (sortable ? ' data-sort="' + field.code + '" tabindex="0" role="button"' : '') +
-        ' style="width:' + (field.width || 140) + 'px"' +
+      headCells.push('<th class="' + classes.join(' ') + '"' + (sortable ? ' data-sort="' + field.code + '"' : '') +
         (sorted ? ' aria-sort="' + (state.sortDirection === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>' +
         U.escapeHtml(field.name) + (field.unit ? '（' + U.escapeHtml(field.unit) + '）' : '') +
-        (field.queryable ? '<button type="button" class="col-filter" data-filter="' + field.code + '" title="按此字段查询" aria-label="按' + U.escapeHtml(field.name) + '查询"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11M4.5 8h7M6.5 12.5h3"></path></svg></button>' : '') +
-        (sortable ? '<span class="sort-mark"><i></i><i></i></span>' : '') + '</th>');
+        (sortable ? '<button type="button" class="col-sort' + (sorted ? ' is-active is-' + state.sortDirection : '') + '"' +
+          ' data-sort-btn="' + field.code + '" aria-label="切换' + U.escapeHtml(field.name) + '正序/倒序" title="正序 / 倒序">' +
+          '<span class="col-sort__asc" aria-hidden="true"></span><span class="col-sort__desc" aria-hidden="true"></span></button>' : '') +
+        '<span class="col-resizer" data-resize="' + U.escapeHtml(field.code) + '" tabindex="0" role="separator" aria-orientation="vertical" aria-valuemin="60" aria-valuemax="600" aria-valuenow="' + Math.round(field.width || 140) + '" aria-label="调整' + U.escapeHtml(field.name) + '列宽"></span>' +
+        '</th>');
     });
     headCells.push('<th class="col-actions">操作</th>');
     dom.tableHead.innerHTML = '<tr>' + headCells.join('') + '</tr>';
@@ -751,8 +1050,19 @@
     });
 
     dom.tableBody.innerHTML = bodyRows.join('');
-    dom.dataTable.classList.toggle('has-check', isMaintainer);
-    dom.dataTable.classList.toggle('is-maintainer', isMaintainer);
+    [dom.dataTable, dom.dataTableHead].forEach(function (table) {
+      if (!table) return;
+      table.classList.toggle('has-check', isMaintainer);
+      table.classList.toggle('is-maintainer', isMaintainer);
+    });
+    syncTableHeadScroll();
+    if (state.columnPanelOpen) {
+      const newTrigger = dom.tableHead.querySelector('.col-settings');
+      if (newTrigger) {
+        state.columnTrigger = newTrigger;
+        positionColumnPanel();
+      }
+    }
     const checkAll = dom.tableHead.querySelector('[data-role="check-all"]');
     if (checkAll) {
       const ids = state.rows.map(function (row) { return row.record.recordId; });
@@ -760,6 +1070,100 @@
       checkAll.checked = ids.length > 0 && selected === ids.length;
       checkAll.indeterminate = selected > 0 && selected < ids.length;
     }
+  }
+
+  function resetTableScroll() {
+    if (dom.tableBodyScroll) dom.tableBodyScroll.scrollLeft = 0;
+    if (dom.tableXScroll) dom.tableXScroll.scrollLeft = 0;
+    syncTableHeadScroll();
+  }
+
+  function syncTableHeadScroll() {
+    if (!dom.dataTableHead || !dom.tableBodyScroll) return;
+    dom.dataTableHead.style.transform = 'translateX(' + (-dom.tableBodyScroll.scrollLeft) + 'px)';
+    syncTableScrollbar();
+  }
+
+  function syncTableScrollbar() {
+    if (!dom.tableBodyScroll || !dom.tableXScroll || !dom.tableXSpacer) return;
+    const overflow = dom.tableBodyScroll.scrollWidth > dom.tableBodyScroll.clientWidth + 1;
+    dom.tableXScroll.hidden = !overflow;
+    if (!overflow) return;
+    dom.tableXSpacer.style.width = dom.tableBodyScroll.scrollWidth + 'px';
+    if (dom.tableXScroll.scrollLeft !== dom.tableBodyScroll.scrollLeft) {
+      dom.tableXScroll.scrollLeft = dom.tableBodyScroll.scrollLeft;
+    }
+  }
+
+  function applyColumnWidth(code, width) {
+    [dom.tableHeadCols, dom.tableBodyCols].forEach(function (group) {
+      if (!group) return;
+      const col = group.querySelector('col[data-col="' + code + '"]');
+      if (col) col.style.width = width + 'px';
+    });
+    updateTableWidth();
+  }
+
+  function updateTableWidth() {
+    if (!dom.tableBodyCols) return;
+    let sum = 0;
+    Array.prototype.forEach.call(dom.tableBodyCols.querySelectorAll('col'), function (col) {
+      sum += parseFloat(col.style.width) || 0;
+    });
+    if (!sum) return;
+    if (dom.dataTable) dom.dataTable.style.width = sum + 'px';
+    if (dom.dataTableHead) dom.dataTableHead.style.width = sum + 'px';
+    syncTableHeadScroll();
+  }
+
+  function currentColumnWidth(code) {
+    const col = dom.tableBodyCols ? dom.tableBodyCols.querySelector('col[data-col="' + code + '"]') : null;
+    return col ? parseFloat(col.style.width) || 0 : 0;
+  }
+
+  function startColumnResize(event, code) {
+    if (event.button !== 0) return;
+    state.suppressHeaderClickUntil = Date.now() + 500;
+    event.preventDefault();
+    event.stopPropagation();
+    const th = (event.target && event.target.closest ? event.target.closest('th') : null) ||
+      (event.currentTarget && event.currentTarget.closest ? event.currentTarget.closest('th') : null);
+    if (!th) return;
+    const startX = event.clientX;
+    const startWidth = currentColumnWidth(code) || th.getBoundingClientRect().width;
+    let width = startWidth;
+    th.classList.add('is-resizing');
+    document.body.classList.add('is-col-resizing');
+
+    function onMove(moveEvent) {
+      width = Math.max(60, Math.min(600, startWidth + moveEvent.clientX - startX));
+      applyColumnWidth(code, width);
+    }
+
+    function onUp() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      th.classList.remove('is-resizing');
+      document.body.classList.remove('is-col-resizing');
+      const catalog = columnCatalog();
+      const prefs = getColumnPrefs(catalog);
+      prefs.widths[code] = Math.round(width);
+      saveColumnPrefs(prefs);
+      const handle = dom.tableHead.querySelector('[data-resize="' + code + '"]');
+      if (handle) handle.setAttribute('aria-valuenow', Math.round(width));
+    }
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+
+  function resetColumnWidth(code) {
+    const catalog = columnCatalog();
+    const prefs = getColumnPrefs(catalog);
+    delete prefs.widths[code];
+    saveColumnPrefs(prefs);
+    const def = catalog.find(function (c) { return c.code === code; });
+    applyColumnWidth(code, def ? def.defaultWidth : 140);
   }
 
   function primaryField(schema) {
@@ -775,6 +1179,8 @@
     if (state.resultStatus !== 'success' || !state.total) {
       dom.pager.hidden = true;
       dom.pager.innerHTML = '';
+      dom.pager.classList.remove('is-sticky');
+      document.body.classList.remove('has-sticky-pager');
       return;
     }
     const totalPages = state.totalPages;
@@ -802,6 +1208,12 @@
       '<span class="pager__jump">跳至<input type="number" id="pageJump" min="1" max="' + totalPages + '" value="' + state.page + '" aria-label="跳转页码">页</span>' +
       '</div>';
     dom.pager.hidden = false;
+    const sticky = totalPages > 1;
+    dom.pager.classList.toggle('is-sticky', sticky);
+    document.body.classList.toggle('has-sticky-pager', sticky);
+    if (sticky) {
+      document.documentElement.style.setProperty('--pager-h', dom.pager.offsetHeight + 'px');
+    }
   }
 
   function pagerNumbers(current, total) {
@@ -915,8 +1327,9 @@
      ========================================================= */
 
   function openFieldDrawer(fieldCode) {
+    closeColumnPanel();
     if (!state.businessLine) {
-      toast('请先选择产品线业态', 'error');
+      toast('请先选择产品线', 'error');
       const first = dom.productChips.querySelector('button');
       if (first) first.focus();
       return;
@@ -931,10 +1344,6 @@
     dom.drawerQuickInput.value = state.keyword;
     dom.drawerQuickClear.hidden = !state.keyword;
     dom.drawerExact.checked = !!state.keywordExact;
-    const searchable = currentSchema().filter(function (f) { return f.keywordSearchable; });
-    dom.drawerNote.innerHTML = '全局搜索作用于当前数据集的 ' + searchable.length +
-      ' 个可检索字段（' + searchable.map(function (f) { return U.escapeHtml(f.name); }).join('、') +
-      '）；联系方式不参与检索。未勾选精确查询时按匹配度排序；字段间条件为 AND。';
     renderDrawerFields();
     openLayer('fieldDrawerMask');
     setTimeout(function () {
@@ -1116,8 +1525,13 @@
     state.keywordExact = !!dom.drawerExact.checked;
     state.filters = collected.filters;
     renderConditions();
-    closeLayer('fieldDrawerMask');
+    closeLayer('fieldDrawerMask', true);
     executeQuery();
+    setTimeout(function () {
+      if (dom.fieldQueryBtn) {
+        try { dom.fieldQueryBtn.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      }
+    }, 0);
   }
 
   function showDrawerError(message) {
@@ -1262,7 +1676,7 @@
       '<span class="badge badge--green">已就绪</span>' +
       '</div>' +
       '<section class="detail-section"><div class="detail-grid">' +
-      detailItem('业态', U.escapeHtml(bl ? bl.name : blId)) +
+      detailItem('产品线', U.escapeHtml(bl ? bl.name : blId)) +
       detailItem('库别', U.escapeHtml(lib ? lib.name : libId)) +
       detailItem('记录ID', U.escapeHtml(record.recordId)) +
       detailItem('记录状态', record.recordStatus === 'active' ? '<span class="badge badge--green">active</span>' : U.escapeHtml(record.recordStatus)) +
@@ -1372,7 +1786,7 @@
     const blId = businessLineId || state.businessLine;
     const libId = libraryType || state.library;
     if (!blId) {
-      toast('请先选择产品线业态', 'error');
+      toast('请先选择产品线', 'error');
       return;
     }
     const dataset = D.getDataset(blId, libId);
@@ -1449,7 +1863,7 @@
 
     dom.editBody.innerHTML =
       '<div class="edit-context">' +
-      '<span>业态：<strong>' + U.escapeHtml(bl ? bl.name : editing.businessLineId) + '</strong></span>' +
+      '<span>产品线：<strong>' + U.escapeHtml(bl ? bl.name : editing.businessLineId) + '</strong></span>' +
       '<span>库别：<strong>' + U.escapeHtml(lib ? lib.name : editing.libraryType) + '</strong></span>' +
       '<span>schema：<strong>' + U.escapeHtml(dataset.datasetVersion) + '</strong></span>' +
       '<span>记录版本：<strong>' + (editing.isNew ? '新增' : 'v' + editing.recordVersion) + '</strong></span>' +
@@ -2034,17 +2448,43 @@
   function openLayer(id) {
     const layer = document.getElementById(id);
     if (!layer) return;
+    closeColumnPanel();
+    if (!layer.classList.contains('is-open')) {
+      state.layerTriggers[id] = document.activeElement;
+    }
     layer.classList.add('is-open');
     layer.setAttribute('aria-hidden', 'false');
     updateBodyLock();
   }
 
-  function closeLayer(id) {
+  function restoreLayerFocus(id) {
+    const trigger = state.layerTriggers[id];
+    delete state.layerTriggers[id];
+    const isPageRoot = trigger === document.body || trigger === document.documentElement;
+    if (!isPageRoot && trigger && document.contains(trigger) && trigger.getClientRects().length) {
+      try {
+        trigger.focus({ preventScroll: true });
+        return;
+      } catch (err) { /* ignore */ }
+    }
+    if (id === 'fieldDrawerMask' && dom.fieldQueryBtn) {
+      try {
+        dom.fieldQueryBtn.focus({ preventScroll: true });
+      } catch (err) { /* ignore */ }
+    }
+  }
+
+  function closeLayer(id, skipFocus) {
     const layer = document.getElementById(id);
     if (!layer) return;
     layer.classList.remove('is-open');
     layer.setAttribute('aria-hidden', 'true');
     updateBodyLock();
+    if (skipFocus) {
+      delete state.layerTriggers[id];
+    } else {
+      restoreLayerFocus(id);
+    }
   }
 
   function closeAllLayers() {
@@ -2052,6 +2492,7 @@
       layer.classList.remove('is-open');
       layer.setAttribute('aria-hidden', 'true');
     });
+    state.layerTriggers = {};
     updateBodyLock();
   }
 
@@ -2136,7 +2577,20 @@
     window.addEventListener('hashchange', handleRoute);
     window.addEventListener('resize', hideTooltip);
     window.addEventListener('resize', U.debounce(function () { renderResultHead(); }, 180));
+    window.addEventListener('resize', U.debounce(function () {
+      syncTableHeadScroll();
+      if (state.columnPanelOpen) positionColumnPanel();
+      if (dom.resultToolbar && !dom.resultToolbar.hidden) {
+        document.documentElement.style.setProperty('--condition-bar-h', dom.resultToolbar.offsetHeight + 'px');
+      }
+      if (dom.pager && !dom.pager.hidden) {
+        document.documentElement.style.setProperty('--pager-h', dom.pager.offsetHeight + 'px');
+      }
+    }, 120));
     window.addEventListener('scroll', hideTooltip, { passive: true });
+    window.addEventListener('scroll', function () {
+      if (state.columnPanelOpen) closeColumnPanel();
+    }, { passive: true });
 
     document.addEventListener('click', function (event) {
       const closeBtn = event.target.closest('[data-close]');
@@ -2156,11 +2610,16 @@
         });
       }
       if (!event.target.closest('#editMenuWrap')) closeEditMenu();
+      if (!event.target.closest('#columnPanel') && !event.target.closest('.col-settings')) closeColumnPanel();
     });
 
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
         hideTooltip();
+        if (state.columnPanelOpen) {
+          closeColumnPanel(true);
+          return;
+        }
         if (state.editMenuOpen) {
           closeEditMenu();
           return;
@@ -2222,6 +2681,112 @@
 
     dom.resetConditions.addEventListener('click', clearConditions);
     dom.fieldQueryBtn.addEventListener('click', function () { openFieldDrawer(); });
+
+    if (dom.columnReset) {
+      dom.columnReset.addEventListener('click', resetColumnPrefs);
+    }
+    if (dom.columnAvailList) {
+      dom.columnAvailList.addEventListener('change', function (event) {
+        const input = event.target.closest('input[data-col]');
+        if (!input) return;
+        applyColumnVisibility(input.dataset.col, input.checked, input);
+      });
+    }
+    if (dom.columnShowList) {
+      dom.columnShowList.addEventListener('dragstart', function (event) {
+        const item = event.target.closest('.column-drag-item');
+        if (!item) return;
+        state.columnDragCode = item.dataset.col;
+        item.classList.add('is-dragging');
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = 'move';
+          try { event.dataTransfer.setData('text/plain', item.dataset.col); } catch (err) { /* ignore */ }
+        }
+      });
+      dom.columnShowList.addEventListener('dragover', function (event) {
+        const item = event.target.closest('.column-drag-item');
+        if (!item || !state.columnDragCode) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        $$('.column-drag-item.is-drop-target', dom.columnShowList).forEach(function (other) {
+          other.classList.remove('is-drop-target');
+        });
+        if (item.dataset.col !== state.columnDragCode) item.classList.add('is-drop-target');
+      });
+      dom.columnShowList.addEventListener('dragleave', function (event) {
+        const item = event.target.closest('.column-drag-item');
+        if (item) item.classList.remove('is-drop-target');
+      });
+      dom.columnShowList.addEventListener('drop', function (event) {
+        const item = event.target.closest('.column-drag-item');
+        if (!item) return;
+        event.preventDefault();
+        const dragCode = state.columnDragCode;
+        state.columnDragCode = null;
+        moveColumn(dragCode, item.dataset.col);
+      });
+      dom.columnShowList.addEventListener('dragend', function () {
+        state.columnDragCode = null;
+        $$('.column-drag-item', dom.columnShowList).forEach(function (other) {
+          other.classList.remove('is-dragging', 'is-drop-target');
+        });
+      });
+      dom.columnShowList.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        const item = event.target.closest('.column-drag-item');
+        if (!item) return;
+        event.preventDefault();
+        const items = Array.from(dom.columnShowList.querySelectorAll('.column-drag-item'));
+        const index = items.indexOf(item);
+        const targetIndex = event.key === 'ArrowUp' ? index - 1 : index + 1;
+        if (targetIndex < 0 || targetIndex >= items.length) return;
+        const code = item.dataset.col;
+        moveColumn(code, items[targetIndex].dataset.col);
+        const moved = dom.columnShowList.querySelector('.column-drag-item[data-col="' + code + '"]');
+        if (moved) moved.focus();
+      });
+    }
+    if (dom.tableBodyScroll) {
+      dom.tableBodyScroll.addEventListener('scroll', function () {
+        if (state.columnPanelOpen) closeColumnPanel();
+        syncTableHeadScroll();
+        if (dom.tableXScroll && Math.abs(dom.tableXScroll.scrollLeft - dom.tableBodyScroll.scrollLeft) > 1) {
+          dom.tableXScroll.scrollLeft = dom.tableBodyScroll.scrollLeft;
+        }
+      }, { passive: true });
+    }
+    if (dom.tableXScroll) {
+      dom.tableXScroll.addEventListener('scroll', function () {
+        if (Math.abs(dom.tableBodyScroll.scrollLeft - dom.tableXScroll.scrollLeft) > 1) {
+          dom.tableBodyScroll.scrollLeft = dom.tableXScroll.scrollLeft;
+        }
+      }, { passive: true });
+    }
+    dom.tableHead.addEventListener('pointerdown', function (event) {
+      const resizer = event.target.closest('[data-resize]');
+      if (resizer) startColumnResize(event, resizer.dataset.resize);
+    });
+    dom.tableHead.addEventListener('dblclick', function (event) {
+      const resizer = event.target.closest('[data-resize]');
+      if (resizer) resetColumnWidth(resizer.dataset.resize);
+    });
+    dom.tableHead.addEventListener('keydown', function (event) {
+      const resizer = event.target.closest('[data-resize]');
+      if (!resizer) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      event.stopPropagation();
+      const code = resizer.dataset.resize;
+      const current = currentColumnWidth(code) || 140;
+      const step = event.shiftKey ? 48 : 16;
+      const width = Math.max(60, Math.min(600, current + (event.key === 'ArrowRight' ? step : -step)));
+      applyColumnWidth(code, width);
+      resizer.setAttribute('aria-valuenow', Math.round(width));
+      const catalog = columnCatalog();
+      const prefs = getColumnPrefs(catalog);
+      prefs.widths[code] = Math.round(width);
+      saveColumnPrefs(prefs);
+    });
     if (dom.editToggleBtn) {
       dom.editToggleBtn.addEventListener('click', function (event) {
         event.stopPropagation();
@@ -2336,11 +2901,25 @@
     });
 
     dom.tableHead.addEventListener('click', function (event) {
-      const filterBtn = event.target.closest('[data-filter]');
-      if (filterBtn) {
+      if (event.target.closest('.col-resizer')) return;
+      if (Date.now() < state.suppressHeaderClickUntil) {
         event.preventDefault();
         event.stopPropagation();
-        openFieldDrawer(filterBtn.dataset.filter);
+        return;
+      }
+      const settingsBtn = event.target.closest('.col-settings');
+      if (settingsBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (state.columnPanelOpen) closeColumnPanel(true);
+        else openColumnPanel(settingsBtn);
+        return;
+      }
+      const sortBtn = event.target.closest('[data-sort-btn]');
+      if (sortBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        sortBy(sortBtn.dataset.sortBtn);
         return;
       }
       const th = event.target.closest('th[data-sort]');
@@ -2348,7 +2927,7 @@
     });
     dom.tableHead.addEventListener('keydown', function (event) {
       if (event.key !== 'Enter' && event.key !== ' ') return;
-      if (event.target.closest('[data-filter]')) return;
+      if (event.target.closest('button')) return;
       const th = event.target.closest('th[data-sort]');
       if (!th) return;
       event.preventDefault();

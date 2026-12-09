@@ -16,14 +16,14 @@
     { id: 'data_center', name: '数据中心', aliases: ['机房'], intro: '涵盖机房机电集成模块、暖通、供配电等资源与成本指标，服务数据中心建设与改造项目。' },
     { id: 'high_tech_plant', name: '高科技厂房', aliases: ['厂房', '洁净厂房'], intro: '面向电子、半导体、生物医药等洁净厂房，收录工艺机电、超纯水与特种气体等专业资源。' },
     { id: 'super_tall', name: '超高层', aliases: [], intro: '聚焦超高层塔楼的核心筒、幕墙、机电竖向运输等专项资源、专家与成本指标。' },
-    { id: 'real_estate', name: '地产', aliases: ['住宅'], intro: '涵盖住宅与综合开发项目的设计、营销、工程与运维合约包资源，是合约包类数据最丰富的业态。' },
+    { id: 'real_estate', name: '地产', aliases: ['住宅'], intro: '涵盖住宅与综合开发项目的设计、营销、工程与运维合约包资源，是合约包类数据最丰富的产品线。' },
     { id: 'commercial_real_estate', name: '商业地产', aliases: ['商办酒店', '商办'], intro: '面向购物中心、商业综合体与商办物业，汇总招商运营、商户工程与机电运维资源。' },
     { id: 'railway', name: '铁路业务', aliases: ['铁路'], intro: '覆盖站场、路基、桥隧及四电工程的专业分供资源、物资价格与施工策划。' },
     { id: 'highway', name: '公路业务', aliases: ['公路', '高速'], intro: '涵盖高速公路与市政道路新建改扩建，提供路面、交安、桥梁等专业资源与清单分类价格。' },
     { id: 'rail_transit', name: '轨交业务', aliases: ['轨道交通', '地铁'], intro: '覆盖地铁车站、盾构区间、铺轨与机电安装阶段的专业资源、设备租赁商与阶段价格。' },
     { id: 'port', name: '港口业务', aliases: ['港口'], intro: '面向码头、堆场及港口配套设施，汇总水工、装卸设备与专业服务资源。' },
     { id: 'eco_environment', name: '生态环保', aliases: ['环保'], intro: '涵盖固废处置、水生态治理、土壤修复及环境检测等项目的技术服务与设备材料资源。' },
-    { id: 'water_hydropower', name: '水利水电', aliases: ['水利', '水电'], intro: '覆盖水电、水利、水生态与水务工程，按业态细分领域提供分包、物资与设备价格。' },
+    { id: 'water_hydropower', name: '水利水电', aliases: ['水利', '水电'], intro: '覆盖水电、水利、水生态与水务工程，按产品线细分领域提供分包、物资与设备价格。' },
     { id: 'new_energy', name: '新能源', aliases: ['光伏', '风电', '储能'], intro: '涵盖光伏、风电、储能及升压站工程，提供设备与安装成本价及采购策划。' },
     { id: 'commercial_asset_operation', name: '商业资产运营', aliases: ['商业资产'], intro: '面向商业资产招租、公寓与运营管理，汇总运营服务、维修改造与家电家具类资源。' },
     { id: 'sports_venue_operation', name: '文体场馆运营', aliases: ['场馆运营'], intro: '覆盖场馆赛事演出统筹、设施设备运维与活动安全服务，提供运营类资源与价格信息。' }
@@ -447,7 +447,7 @@
   const STATUS_META = {
     ready: { label: '已就绪', tone: 'green', dot: 'ready', desc: '数据集已完成 schema 与敏感策略签核，可查询。' },
     empty_confirmed: { label: '业务确认无数据', tone: 'grey', dot: 'grey', desc: '业务已确认该数据集当前无记录，不是查询无结果。' },
-    not_delivered: { label: '未交付', tone: 'amber', dot: 'amber', desc: '该业态/库别数据尚未交付或尚未开放。' },
+    not_delivered: { label: '未交付', tone: 'amber', dot: 'amber', desc: '该产品线/库别数据尚未交付或尚未开放。' },
     unconfigured: { label: '配置中', tone: 'amber', dot: 'amber', desc: '该数据集尚在 schema 配置中，暂不可查询。' },
     disabled: { label: '已暂停', tone: 'red', dot: 'red', desc: '该数据集已暂停，重新启用须经数据责任人复核（G9）。' }
   };

@@ -112,11 +112,14 @@
             <section class="library-section" aria-labelledby="libraryLabel">
               <div class="section-label" id="libraryLabel">
                 <span class="section-label__stick"></span>
-                <span>6大数据库</span>
+                <span>六大数据库</span>
               </div>
               <div class="library-tabs" id="libraryTabs" role="tablist" aria-label="六库页签"></div>
               <div class="library-actions">
-                <button type="button" class="btn btn--primary" id="fieldQueryBtn">查询</button>
+                <button type="button" class="btn btn--primary btn--query" id="fieldQueryBtn">
+                  <svg class="btn-query__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.6 5.2V13l-2.8 1V8.2Z"></path></svg>
+                  查询<span class="btn-query__badge" id="queryConditionBadge" hidden>0</span>
+                </button>
                 <div class="edit-menu" id="editMenuWrap" hidden>
                   <button type="button" class="btn btn--plain" id="editToggleBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="maintainerActions">编辑<span class="edit-menu__caret" aria-hidden="true"></span></button>
                   <div class="edit-menu__panel" id="maintainerActions" role="menu" hidden>
@@ -131,6 +134,7 @@
             <div class="result-toolbar" id="resultToolbar" hidden>
               <span class="result-toolbar__label">已选条件</span>
               <div class="condition-tags" id="conditionTags"><span class="condition-empty">暂无筛选条件</span></div>
+              <span class="result-toolbar__summary" id="toolbarSummary"></span>
               <button type="button" class="link-btn" id="resetConditions">重置</button>
             </div>
 
@@ -138,10 +142,21 @@
             <section class="result-region" id="resultRegion" aria-live="polite">
               <div class="match-hint" id="matchHint" hidden></div>
               <div class="table-wrap" id="tableWrap" hidden>
-                <table class="data-table" id="dataTable">
-                  <thead id="tableHead"></thead>
-                  <tbody id="tableBody"></tbody>
-                </table>
+                <div class="table-head-sticky" id="tableHeadSticky">
+                  <table class="data-table data-table--head" id="dataTableHead">
+                    <colgroup id="tableHeadCols"></colgroup>
+                    <thead id="tableHead"></thead>
+                  </table>
+                </div>
+                <div class="table-body-scroll" id="tableBodyScroll">
+                  <table class="data-table data-table--body" id="dataTable">
+                    <colgroup id="tableBodyCols"></colgroup>
+                    <tbody id="tableBody"></tbody>
+                  </table>
+                </div>
+                <div class="table-xscroll" id="tableXScroll" tabindex="0" aria-label="表格横向滚动" hidden>
+                  <div class="table-xspacer" id="tableXSpacer"></div>
+                </div>
               </div>
               <div class="empty-state" id="emptyState"></div>
             </section>
@@ -183,7 +198,7 @@
   <!-- 蓝宝悬浮入口 -->
   <a class="ai-mascot" id="aiMascot" href="#/ai-ask" title="AI问答（中建蓝宝）" aria-label="AI问答（中建蓝宝）">
     <span class="ai-mascot__bubble">点击进入 AI 问答</span>
-    <img class="ai-mascot__img" src="assets/lanbao.png" width="64" height="64" alt="" aria-hidden="true">
+    <img class="ai-mascot__img" src="assets/lanbao.png" width="44" height="44" alt="" aria-hidden="true">
   </a>
 
   <!-- 产品线简介气泡 -->
@@ -206,10 +221,6 @@
           <div class="query-current__row">
             <span class="query-current__label">当前条件：</span>
             <div class="query-current__chips" id="drawerCurrent"></div>
-            <div class="query-current__actions">
-              <button type="button" class="btn btn--primary" id="drawerSearch">查询</button>
-              <button type="button" class="btn btn--plain" id="drawerReset">重置</button>
-            </div>
           </div>
         </div>
         <div class="query-global">
@@ -222,8 +233,13 @@
             </label>
           </div>
         </div>
-        <div class="drawer-note" id="drawerNote"></div>
         <div class="field-grid" id="drawerFields"></div>
+      </div>
+      <div class="drawer-foot drawer-foot--query">
+        <div class="drawer-foot__actions">
+          <button type="button" class="btn btn--plain" id="drawerReset">重置</button>
+          <button type="button" class="btn btn--primary" id="drawerSearch">查询</button>
+        </div>
       </div>
     </aside>
   </div>
@@ -333,8 +349,8 @@
             <p>点击页面右上角悬浮的「中建蓝宝」进入独立 AI 页；可体验计划确认、澄清、部分失败重试与转结构化查询。</p>
           </section>
           <section>
-            <h4>6 · 单页滚动</h4>
-            <p>表格不设内部纵向滚动；向下滚动时表头吸顶，序号与操作列保持可见。</p>
+            <h4>6 · 表格与列设置</h4>
+            <p>表格不设内部纵向滚动，向下滚动时表头吸顶；列较多时在表格内横向滚动，底部常驻横向滚动条。点击表头序号列的网格按钮打开「列设置」，可显示/隐藏字段、拖拽排序；拖拽表头列边界可调整列宽。表头字段右侧箭头仅用于正序/倒序切换，字段筛选统一在「查询」面板完成。</p>
           </section>
         </div>
         <p class="help-note">本原型为 PRD v1.3 的交互演示，页面数据均为 Mock，不代表真实业务数据、价格或供方结论。</p>
@@ -346,6 +362,24 @@
       <div class="modal-foot">
         <button type="button" class="btn btn--primary" data-close="helpModal">知道了</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 列设置面板（由表头序号按钮触发，fixed 定位避开表格滚动裁剪） -->
+  <div class="column-panel" id="columnPanel" role="dialog" aria-label="列设置" hidden>
+    <div class="column-panel__head">
+      <strong>列设置</strong>
+      <button type="button" class="link-btn" id="columnReset">重置</button>
+    </div>
+    <div class="column-panel__body">
+      <section class="column-col" aria-label="可选字段">
+        <div class="column-col__title">可选字段（<span id="columnAvailCount">0</span>）</div>
+        <div class="column-list" id="columnAvailList"></div>
+      </section>
+      <section class="column-col" aria-label="显示字段">
+        <div class="column-col__title">显示字段（<span id="columnShowCount">0</span>）</div>
+        <div class="column-list column-list--drag" id="columnShowList"></div>
+      </section>
     </div>
   </div>
 

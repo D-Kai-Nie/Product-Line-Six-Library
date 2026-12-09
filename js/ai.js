@@ -171,13 +171,13 @@
     const keywords = detectKeywords(question);
 
     if (!lines.length && !libs.length) {
-      return clarificationPlan('请补充项目业态或信息库，并至少提供一个关键词或字段条件。', q);
+      return clarificationPlan('请补充产品线或信息库，并至少提供一个关键词或字段条件。', q);
     }
     if (!lines.length) {
-      return clarificationPlan('已识别库别，但还缺少项目业态。请至少选择一个产品线。', q);
+      return clarificationPlan('已识别库别，但还缺少产品线。请至少选择一个产品线。', q);
     }
     if (!libs.length) {
-      return clarificationPlan('已识别项目业态，但还缺少信息库（资源 / 专家 / 价格 / 策划 / 知识 / 模板）。', q);
+      return clarificationPlan('已识别产品线，但还缺少信息库（资源 / 专家 / 价格 / 策划 / 知识 / 模板）。', q);
     }
     if (!keywords.length) {
       return clarificationPlan('查询范围偏宽。请补充一个关键词或更具体的条件，例如材料名称、分包模式或专业领域。', q);
@@ -316,7 +316,7 @@
       '<div class="ai-intro-card"><div class="ai-intro-card__num">1</div><div class="ai-intro-card__title">说清范围与条件</div>' +
       '<div class="ai-intro-card__desc">尽量带上产品线、库别和一个具体关键词；信息不足时蓝宝会先追问，而不是猜。</div></div>' +
       '<div class="ai-intro-card"><div class="ai-intro-card__num">2</div><div class="ai-intro-card__title">先审计划再查数</div>' +
-      '<div class="ai-intro-card__desc">计划会列出业态、库别、字段条件、返回上限和置信度；确认前不读取数据。</div></div>' +
+      '<div class="ai-intro-card__desc">计划会列出产品线、库别、字段条件、返回上限和置信度；确认前不读取数据。</div></div>' +
       '<div class="ai-intro-card"><div class="ai-intro-card__num">3</div><div class="ai-intro-card__title">每条结果可追溯</div>' +
       '<div class="ai-intro-card__desc">结果带产品线、库别、记录ID、更新时间与命中字段；摘要不生成无来源结论。</div></div>' +
       '</div>' +
@@ -353,7 +353,7 @@
       '</div><div class="ai-confidence">置信度 <strong>' + Math.round(plan.confidence * 100) + '%</strong></div></div>' +
       '<div class="ai-summary"><strong>计划摘要</strong><br>' + U.escapeHtml(plan.planSummary) + '</div>' +
       '<div class="ai-plan-grid">' +
-      '<div class="ai-plan-item"><div class="ai-plan-item__label">业态 / 库别</div><div class="ai-plan-item__value"><div class="ai-plan-scope">' + scopeChips + '</div></div></div>' +
+      '<div class="ai-plan-item"><div class="ai-plan-item__label">产品线 / 库别</div><div class="ai-plan-item__value"><div class="ai-plan-scope">' + scopeChips + '</div></div></div>' +
       '<div class="ai-plan-item"><div class="ai-plan-item__label">查询条件</div><div class="ai-plan-item__value">' + U.escapeHtml(conditions || '未设置关键词或字段条件') + '</div></div>' +
       '<div class="ai-plan-item"><div class="ai-plan-item__label">返回范围</div><div class="ai-plan-item__value">最多 ' + plan.rowLimit + ' 条；超过时明确截断并提示缩小条件</div></div>' +
       '<div class="ai-plan-item"><div class="ai-plan-item__label">安全校验</div><div class="ai-plan-item__value">只读 · 字段白名单 · 服务端二次校验</div></div>' +
@@ -681,7 +681,7 @@
       '<span class="badge badge--amber">需要澄清</span>补充查询范围 <span class="ai-card__req">' + U.escapeHtml(plan.requestId) + '</span>' +
       '</div><div class="ai-confidence">未执行查询</div></div>' +
       '<div class="ai-clarify-msg"><span class="ai-clarify-msg__icon">!</span><span>' + U.escapeHtml(plan.message) + '</span></div>' +
-      '<div class="ai-clarify-group"><div class="ai-clarify-group__label">项目业态（可多选）</div><div class="ai-clarify-chips">' + lineChips + '</div></div>' +
+      '<div class="ai-clarify-group"><div class="ai-clarify-group__label">产品线（可多选）</div><div class="ai-clarify-chips">' + lineChips + '</div></div>' +
       '<div class="ai-clarify-group"><div class="ai-clarify-group__label">信息库（本次选择一个）</div><div class="ai-clarify-chips">' + libChips + '</div></div>' +
       '<div class="ai-clarify-group"><div class="ai-clarify-group__label">补充关键词 / 条件</div>' +
       '<input type="text" class="ai-clarify-input" id="clarifyKeyword" placeholder="例如：机电安装、洁净工程、光伏组件"></div>' +
@@ -714,7 +714,7 @@
     const keywordInput = document.getElementById('clarifyKeyword');
     const keyword = keywordInput ? keywordInput.value.trim() : '';
     if (!lines.length) {
-      toast('请至少选择一个项目业态', 'error');
+      toast('请至少选择一个产品线', 'error');
       return;
     }
     if (!lib) {

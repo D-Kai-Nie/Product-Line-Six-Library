@@ -6,11 +6,11 @@
 
 .ai-mascot {
   position: fixed;
-  top: 66px;
-  right: 20px;
-  z-index: 65;
-  width: 64px;
-  height: 64px;
+  top: 52px;
+  right: 14px;
+  z-index: 68;
+  width: 44px;
+  height: 44px;
   display: block;
   filter: drop-shadow(0 8px 12px rgba(8, 96, 160, 0.24));
   transition: transform 0.16s ease, filter 0.16s ease;
@@ -18,8 +18,8 @@
 
 .ai-mascot__img {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   animation: mascotFloat 4.2s ease-in-out infinite;
   user-select: none;
@@ -46,7 +46,7 @@
 .ai-mascot__bubble {
   position: absolute;
   top: 50%;
-  right: 72px;
+  right: 52px;
   transform: translateY(-50%) translateX(4px);
   padding: 6px 10px;
   border: 1px solid #dce8f3;

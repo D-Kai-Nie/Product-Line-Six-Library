@@ -47,7 +47,7 @@ body {
 }
 
 body {
-  min-width: 1360px;
+  min-width: 1250px;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -518,7 +518,7 @@ svg {
 .app-topbar {
   height: 52px;
   background: linear-gradient(90deg, #0b78d0 0%, #1b9cf0 48%, #0b78d0 100%);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  box-shadow: none;
 }
 
 .app-brand {
@@ -565,14 +565,10 @@ svg {
   min-width: 96px;
   padding: 0 26px;
   border-left: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 0;
   background: transparent;
   font-size: 15px;
   font-weight: 400;
-}
-
-.app-nav button:first-child {
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .app-nav button:hover {
@@ -695,7 +691,9 @@ svg {
 
 .app-screen {
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  background: linear-gradient(180deg, #1b86d6 0, #1b86d6 112px, var(--bg) 112px);
+  background:
+    linear-gradient(90deg, #0b78d0 0%, #1b9cf0 48%, #0b78d0 100%) 0 0 / 100% 112px no-repeat,
+    var(--bg);
 }
 
 .app-sidebar {
