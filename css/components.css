@@ -3836,11 +3836,6 @@ body.has-condition-bar .table-head-sticky {
   top: calc(var(--topbar-h) + var(--condition-bar-h, 46px));
 }
 
-/* 条件栏右侧给蓝宝留出安全区，避免遮挡摘要与重置 */
-body.has-condition-bar .result-toolbar {
-  padding-right: 76px;
-}
-
 .result-toolbar__summary {
   flex: 0 0 auto;
   color: #595959;

@@ -79,6 +79,7 @@
     bindDeleteEvents();
     bindImportEvents();
     bindHelpEvents();
+    initMascotDrag();
 
     renderProductChips();
     renderLibraryTabs();
@@ -2572,6 +2573,101 @@
   /* =========================================================
      事件绑定
      ========================================================= */
+
+  function initMascotDrag() {
+    const el = dom.aiMascot;
+    if (!el) return;
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+
+    function clampPosition(left, top) {
+      const maxLeft = Math.max(8, window.innerWidth - el.offsetWidth - 8);
+      const maxTop = Math.max(56, window.innerHeight - el.offsetHeight - 8);
+      return {
+        left: Math.max(8, Math.min(maxLeft, left)),
+        top: Math.max(56, Math.min(maxTop, top))
+      };
+    }
+
+    function onMove(event) {
+      if (!dragging) return;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      moved = true;
+      if (event.cancelable) event.preventDefault();
+      const pos = clampPosition(originLeft + dx, originTop + dy);
+      el.style.left = pos.left + 'px';
+      el.style.top = pos.top + 'px';
+    }
+
+    function endDrag(event) {
+      if (!dragging) return;
+      dragging = false;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+      el.classList.remove('is-dragging');
+      document.body.classList.remove('is-mascot-dragging');
+      if (moved) {
+        el.dataset.dragMoved = '1';
+        setTimeout(function () { delete el.dataset.dragMoved; }, 400);
+      }
+      if (event && event.pointerId != null) {
+        try { el.releasePointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+      }
+    }
+
+    el.addEventListener('pointerdown', function (event) {
+      if (event.button !== 0) return;
+      const rect = el.getBoundingClientRect();
+      el.style.left = rect.left + 'px';
+      el.style.top = rect.top + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      startX = event.clientX;
+      startY = event.clientY;
+      originLeft = rect.left;
+      originTop = rect.top;
+      dragging = true;
+      moved = false;
+      el.classList.add('is-dragging');
+      document.body.classList.add('is-mascot-dragging');
+      try { el.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    });
+
+    // 阻止浏览器把蓝宝当作链接进行原生拖拽，否则鼠标按住移动不会触发 pointermove
+    el.addEventListener('mousedown', function (event) {
+      if (event.button === 0) event.preventDefault();
+    });
+    el.addEventListener('dragstart', function (event) {
+      event.preventDefault();
+    });
+    el.addEventListener('selectstart', function (event) {
+      event.preventDefault();
+    });
+
+    el.addEventListener('click', function (event) {
+      if (el.dataset.dragMoved) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('resize', function () {
+      if (!el.style.left) return;
+      const pos = clampPosition(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0);
+      el.style.left = pos.left + 'px';
+      el.style.top = pos.top + 'px';
+    });
+  }
 
   function bindGlobalEvents() {
     window.addEventListener('hashchange', handleRoute);
