@@ -1,107 +1,6 @@
 /* =========================================================
-   ai.css — 蓝宝悬浮入口与独立 AI 问数页
+   ai.css — 独立 AI 问数页
    ========================================================= */
-
-/* ---------------- 蓝宝入口 ---------------- */
-
-.ai-mascot {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 68;
-  width: 66px;
-  height: 66px;
-  display: block;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-drag: none;
-  filter: drop-shadow(0 8px 12px rgba(8, 96, 160, 0.24));
-  transition: transform 0.16s ease, filter 0.16s ease;
-}
-
-/* 多页吸底分页时初始上移，避免遮住分页器；拖拽后以内联坐标为准 */
-body.has-sticky-pager .ai-mascot {
-  bottom: 86px;
-}
-
-.ai-mascot__img {
-  display: block;
-  width: 66px;
-  height: 66px;
-  object-fit: contain;
-  animation: mascotFloat 4.2s ease-in-out infinite;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.ai-mascot:not(.is-dragging):hover,
-.ai-mascot:not(.is-dragging):focus-visible {
-  transform: scale(1.05);
-  filter: drop-shadow(0 10px 18px rgba(8, 96, 160, 0.34));
-}
-
-.ai-mascot.is-dragging {
-  cursor: grabbing;
-  transform: none;
-}
-
-.ai-mascot.is-dragging .ai-mascot__img {
-  animation: none;
-}
-
-.ai-mascot.is-dragging .ai-mascot__bubble {
-  opacity: 0;
-}
-
-
-@keyframes mascotFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-2.5px);
-  }
-}
-
-.ai-mascot__bubble {
-  position: absolute;
-  top: 50%;
-  right: 74px;
-  transform: translateY(-50%) translateX(4px);
-  padding: 6px 10px;
-  border: 1px solid #dce8f3;
-  border-radius: 4px;
-  background: #fff;
-  color: #38536b;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 6px 16px rgba(23, 55, 82, 0.14);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.16s ease;
-}
-
-.ai-mascot__bubble::after {
-  content: "";
-  position: absolute;
-  right: -4px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  background: #fff;
-  border-top: 1px solid #dce8f3;
-  border-right: 1px solid #dce8f3;
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.ai-mascot:hover .ai-mascot__bubble,
-.ai-mascot:focus-visible .ai-mascot__bubble {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0);
-}
 
 /* ---------------- AI 页面 ---------------- */
 
@@ -807,7 +706,4 @@ body.has-sticky-pager .ai-mascot {
   .ai-result-item__fields {
     grid-template-columns: 1fr 1fr;
   }
-}
-body.is-mascot-dragging {
-  user-select: none;
 }

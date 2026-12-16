@@ -1,5 +1,5 @@
 /* =========================================================
-   ai.js — 中建蓝宝 · 独立 AI 问数页
+   ai.js — AI智能问答 · 独立 AI 问数页
    只生成结构化查询计划；确认后执行只读查询。
    ========================================================= */
 
@@ -314,7 +314,7 @@
   function introHtml() {
     return '<div class="ai-intro-grid">' +
       '<div class="ai-intro-card"><div class="ai-intro-card__num">1</div><div class="ai-intro-card__title">说清范围与条件</div>' +
-      '<div class="ai-intro-card__desc">尽量带上产品线、库别和一个具体关键词；信息不足时蓝宝会先追问，而不是猜。</div></div>' +
+      '<div class="ai-intro-card__desc">尽量带上产品线、库别和一个具体关键词；信息不足时 AI 会先追问，而不是猜。</div></div>' +
       '<div class="ai-intro-card"><div class="ai-intro-card__num">2</div><div class="ai-intro-card__title">先审计划再查数</div>' +
       '<div class="ai-intro-card__desc">计划会列出产品线、库别、字段条件、返回上限和置信度；确认前不读取数据。</div></div>' +
       '<div class="ai-intro-card"><div class="ai-intro-card__num">3</div><div class="ai-intro-card__title">每条结果可追溯</div>' +

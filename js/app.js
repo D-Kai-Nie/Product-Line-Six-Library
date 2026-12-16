@@ -12,9 +12,15 @@
 
   const state = {
     route: 'supply',
+    variant: 'A',
     role: 'query_user',
     businessLine: 'meeting_exhibition',
     library: 'resource',
+    viewMode: 'browse',
+    queryBarCollapsed: true,
+    productBarExpanded: false,
+    sidebarTreeOpen: true,
+    sidebarExpandedGroup: 'building',
     columnPrefs: {},
     columnPanelOpen: false,
     columnTrigger: null,
@@ -69,17 +75,85 @@
      初始化与路由
      ========================================================= */
 
+  function initVariant() {
+    let variant = 'A';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get('variant') || '').toUpperCase() === 'B') variant = 'B';
+    } catch (err) { /* ignore */ }
+    state.variant = variant;
+    document.body.dataset.variant = variant;
+    try {
+      state.productBarExpanded = sessionStorage.getItem('zlt.productBar.expanded') === '1';
+      const saved = JSON.parse(sessionStorage.getItem('zlt.sidebarTree') || 'null');
+      if (saved) {
+        state.sidebarTreeOpen = saved.open !== false;
+        if (saved.group === 'building' || saved.group === 'infrastructure' || saved.group === null) {
+          state.sidebarExpandedGroup = saved.group;
+        }
+      }
+      if (variant === 'B') {
+        const lastLine = sessionStorage.getItem('zlt.lastLine');
+        if (lastLine && D.getBusinessLine(lastLine)) {
+          state.businessLine = lastLine;
+          const lastBl = D.getBusinessLine(lastLine);
+          if (state.sidebarExpandedGroup !== lastBl.category && !saved) {
+            state.sidebarExpandedGroup = lastBl.category;
+          }
+        }
+      }
+    } catch (err) { /* ignore */ }
+  }
+
+  function persistLastLine(id) {
+    try { sessionStorage.setItem('zlt.lastLine', id || ''); } catch (err) { /* ignore */ }
+  }
+
+  function persistSidebarTree() {
+    try {
+      sessionStorage.setItem('zlt.sidebarTree', JSON.stringify({ open: state.sidebarTreeOpen, group: state.sidebarExpandedGroup }));
+    } catch (err) { /* ignore */ }
+  }
+
+  function switchVariant(variant) {
+    const v = variant === 'B' ? 'B' : 'A';
+    state.variant = v;
+    document.body.dataset.variant = v;
+    if (v === 'B') {
+      const bl = D.getBusinessLine(state.businessLine);
+      if (bl) {
+        state.sidebarExpandedGroup = bl.category;
+        state.sidebarTreeOpen = true;
+        persistSidebarTree();
+        persistLastLine(state.businessLine);
+      }
+    }
+    const targetHash = v === 'B'
+      ? '#/supply?line=' + encodeURIComponent(state.businessLine)
+      : '#/supply';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (v === 'B') params.set('variant', 'B'); else params.delete('variant');
+      const query = params.toString();
+      history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + targetHash);
+    } catch (err) {
+      if (window.location.hash !== targetHash) window.location.hash = targetHash;
+    }
+    handleRoute();
+  }
+
   function init() {
+    initVariant();
     cacheDom();
     bindGlobalEvents();
     bindWorkbenchEvents();
-    bindDrawerEvents();
+    bindQueryEvents();
     bindDetailEvents();
     bindEditEvents();
     bindDeleteEvents();
     bindImportEvents();
     bindHelpEvents();
-    initMascotDrag();
+    initBackToTop();
 
     renderProductChips();
     renderLibraryTabs();
@@ -113,61 +187,147 @@
 
   function cacheDom() {
     const ids = [
-      'viewSupply', 'viewAi', 'breadcrumb', 'productChips', 'productTip',
+      'viewSupply', 'viewAi', 'breadcrumb', 'breadcrumbPath', 'aiEntryBtn', 'aiEntryText', 'productTip',
       'transferBanner', 'transferText', 'clearTransfer', 'libraryTabs', 'maintainerActions',
-      'editMenuWrap', 'editToggleBtn', 'newRecordBtn', 'importBtn', 'batchDeleteBtn', 'fieldQueryBtn', 'conditionTags',
+      'editMenuWrap', 'editToggleBtn', 'newRecordBtn', 'importBtn', 'batchDeleteBtn',
+      'sideZltBtn', 'sideZltBBtn', 'sideTree', 'sideCollapseBtn',
+      'productSection', 'currentLineChip', 'currentLineCat', 'toggleProductPanel', 'productToggleText', 'productPanel',
+      'lineHeader', 'lineHeaderName', 'lineHeaderCat', 'lineIntroBtn',
+      'queryBar', 'queryContext', 'querySearch', 'globalSearch', 'clearKeyword', 'exactToggle', 'searchBtn',
+      'querySummary', 'queryReset', 'queryExpand', 'filterBadge', 'queryPanel',
+      'queryFieldsWrap', 'queryActions', 'conditionTags', 'queryFields', 'queryError', 'panelReset', 'panelSearch', 'panelCollapse',
       'columnPanel', 'columnReset', 'columnAvailCount', 'columnShowCount',
       'columnAvailList', 'columnShowList',
-      'resetConditions', 'resultToolbar', 'toolbarSummary', 'queryConditionBadge',
       'matchHint', 'tableWrap', 'tableHeadSticky', 'dataTableHead', 'tableHeadCols', 'tableBodyCols', 'tableBodyScroll',
       'tableXScroll', 'tableXSpacer',
       'dataTable', 'tableHead', 'tableBody', 'emptyState', 'pager', 'resultRegion',
-      'fieldDrawerMask', 'fieldDrawerSub', 'drawerQuickInput', 'drawerQuickClear', 'drawerExact',
-      'fieldDrawerClose', 'drawerFields', 'drawerReset', 'drawerCancel', 'drawerCurrent',
-      'drawerSearch', 'detailDrawerMask', 'detailSub', 'detailBody', 'detailHint',
+      'detailDrawerMask', 'detailSub', 'detailBody', 'detailHint',
       'detailClose', 'detailCloseBtn', 'detailPdfBtn', 'detailPrintBtn', 'detailEditBtn',
       'editDrawerMask', 'editDrawerTitle', 'editSub', 'editBody', 'editClose', 'editCancel',
       'editSave', 'deleteModal', 'deleteTitle', 'deleteBody', 'confirmDelete', 'importModal',
       'importSub', 'importStepper', 'importBody', 'importFoot', 'helpModal',
-      'toast', 'printRoot', 'aiMascot', 'roleSwitch', 'sideCollapseBtn'
+      'toast', 'printRoot', 'backToTop'
     ];
     ids.forEach(function (id) {
       dom[id] = document.getElementById(id);
     });
   }
 
+  function parseHashRoute() {
+    const raw = (window.location.hash || '#/supply').replace(/^#/, '');
+    const parts = raw.split('?');
+    const path = parts[0] || '/supply';
+    const params = new URLSearchParams(parts[1] || '');
+    return { path: path, line: params.get('line') };
+  }
+
   function handleRoute() {
-    const aiRequested = window.location.hash === '#/ai-ask';
+    const r = parseHashRoute();
+    const aiRequested = r.path === '/ai-ask';
     if (aiRequested && !state.aiAllowed) {
       toast('当前账号无 AI 问数权限（演示）', 'error');
-      if (window.location.hash !== '#/supply') window.location.hash = '#/supply';
+      const denyTarget = state.variant === 'B'
+        ? '#/supply?line=' + encodeURIComponent(state.businessLine)
+        : '#/supply';
+      if (window.location.hash !== denyTarget) window.location.hash = denyTarget;
       return;
     }
     const isAi = aiRequested;
     state.route = isAi ? 'ai' : 'supply';
+    let lineSwitched = false;
+    if (!isAi && r.line && D.getBusinessLine(r.line)) {
+      const bl = D.getBusinessLine(r.line);
+      lineSwitched = state.businessLine !== r.line;
+      state.businessLine = r.line;
+      state.sidebarExpandedGroup = bl.category;
+      state.sidebarTreeOpen = true;
+      persistSidebarTree();
+      persistLastLine(r.line);
+      if (lineSwitched) resetContextState();
+    }
+    if (!isAi && state.variant === 'B') {
+      const wantHash = '#/supply?line=' + encodeURIComponent(state.businessLine);
+      if (window.location.hash !== wantHash) {
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search + wantHash);
+        } catch (err) { /* ignore */ }
+      }
+    }
     if (dom.viewSupply) dom.viewSupply.hidden = isAi;
     if (dom.viewAi) dom.viewAi.hidden = !isAi;
-    if (dom.aiMascot) dom.aiMascot.hidden = isAi || !state.aiAllowed;
     document.body.dataset.app = state.route;
-    if (dom.breadcrumb) {
-      var homeIcon = '<svg class="breadcrumb-home" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17H3z"></path><path d="M7.8 17v-5h4.4v5"></path></svg>';
-      dom.breadcrumb.innerHTML = isAi
-        ? homeIcon + '<span>首页</span><span class="sep">&gt;</span><span>智慧运营</span><span class="sep">&gt;</span><span>智链通</span><span class="sep">&gt;</span><strong>AI问数</strong>'
-        : homeIcon + '<span>首页</span><span class="sep">&gt;</span><span>智慧运营</span><span class="sep">&gt;</span><strong>智链通</strong>';
-    }
+    renderBreadcrumb();
+    renderProductChips();
+    renderLibraryTabs();
     closeAllLayers();
     closeEditMenu();
     closeColumnPanel();
+    closeProductPanel();
     hideTooltip();
+    if (!isAi) {
+      renderDatasetStrip();
+      renderQueryBar();
+      renderResultHead();
+      renderResults();
+      if (lineSwitched) loadBrowseList();
+    }
+    if (isAi) document.body.classList.remove('has-sticky-pager');
     window.scrollTo(0, 0);
+    updateBackToTop();
     if (isAi && window.ZLT.ai && typeof window.ZLT.ai.onRoute === 'function') {
       window.ZLT.ai.onRoute(true);
     }
   }
 
+  function renderBreadcrumb() {
+    if (!dom.breadcrumbPath) return;
+    const isAi = state.route === 'ai';
+    const homeIcon = '<svg class="breadcrumb-home" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17H3z"></path><path d="M7.8 17v-5h4.4v5"></path></svg>';
+    const sep = '<span class="sep">&gt;</span>';
+    let html = homeIcon + '<span>首页</span>' + sep + '<span>智慧运营</span>' + sep;
+    if (isAi) {
+      html += '<span>智链通</span>' + sep + '<strong>AI智能问答</strong>';
+    } else if (state.variant === 'B') {
+      const bl = D.getBusinessLine(state.businessLine);
+      html += '<span>智链通</span>' + sep + '<span>' + U.escapeHtml(bl ? bl.categoryName : '') + '</span>' + sep +
+        '<strong>' + U.escapeHtml(bl ? bl.name : '') + '</strong>';
+    } else {
+      html += '<strong>智链通</strong>';
+    }
+    dom.breadcrumbPath.innerHTML = html;
+    if (dom.aiEntryBtn) {
+      dom.aiEntryBtn.hidden = !state.aiAllowed;
+      dom.aiEntryBtn.classList.toggle('is-back', isAi);
+      if (dom.aiEntryText) dom.aiEntryText.textContent = isAi ? '返回主工作台' : 'AI智能问答';
+      dom.aiEntryBtn.setAttribute('aria-label', isAi ? '返回主工作台' : 'AI智能问答');
+    }
+  }
+
   function goSupply() {
-    if (window.location.hash !== '#/supply' && window.location.hash !== '') {
-      window.location.hash = '#/supply';
+    const target = (state.variant === 'B' && state.businessLine)
+      ? '#/supply?line=' + encodeURIComponent(state.businessLine)
+      : '#/supply';
+    if (window.location.hash === target || window.location.hash === '') {
+      handleRoute();
+      return;
+    }
+    if (state.variant === 'B' && window.location.hash === '#/supply') {
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search + target);
+      } catch (err) { /* ignore */ }
+      handleRoute();
+      return;
+    }
+    window.location.hash = target;
+  }
+
+  function goAi() {
+    if (!state.aiAllowed) {
+      toast('当前账号无 AI 问数权限（演示）', 'error');
+      return;
+    }
+    if (window.location.hash !== '#/ai-ask') {
+      window.location.hash = '#/ai-ask';
     } else {
       handleRoute();
     }
@@ -184,11 +344,147 @@
   }
 
   function renderProductChips() {
-    dom.productChips.innerHTML = D.BUSINESS_LINES.map(function (bl) {
-      const active = state.businessLine === bl.id;
-      return '<button type="button" class="chip' + (active ? ' is-active' : '') +
-        '" data-bl="' + U.escapeHtml(bl.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + U.escapeHtml(bl.name) + '</button>';
+    renderProductNav();
+  }
+
+  function applyProductPanelState() {
+    if (!dom.productPanel) return;
+    const expanded = !!state.productBarExpanded;
+    dom.productPanel.hidden = !expanded;
+    if (dom.toggleProductPanel) {
+      dom.toggleProductPanel.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      dom.toggleProductPanel.classList.toggle('is-open', expanded);
+    }
+    if (expanded) renderProductPanel();
+  }
+
+  function renderProductPanel() {
+    if (!dom.productPanel) return;
+    dom.productPanel.innerHTML = D.BUSINESS_LINE_CATEGORIES.map(function (cat) {
+      const items = D.getBusinessLinesByCategory(cat.key).map(function (bl) {
+        const active = state.businessLine === bl.id;
+        return '<button type="button" class="chip' + (active ? ' is-active' : '') +
+          '" data-bl="' + U.escapeHtml(bl.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+          U.escapeHtml(bl.name) + '</button>';
+      }).join('');
+      return '<div class="product-group" data-cat="' + cat.key + '">' +
+        '<div class="product-group__title">' + U.escapeHtml(cat.label) + ' (' + cat.count + ')</div>' +
+        '<div class="chips">' + items + '</div></div>';
     }).join('');
+  }
+
+  function setProductBarExpanded(expanded) {
+    state.productBarExpanded = !!expanded;
+    try { sessionStorage.setItem('zlt.productBar.expanded', state.productBarExpanded ? '1' : '0'); } catch (err) { /* ignore */ }
+    if (dom.productToggleText) dom.productToggleText.textContent = '全部产品线 (' + D.BUSINESS_LINES.length + ')';
+    applyProductPanelState();
+    if (state.productBarExpanded) {
+      // 重新渲染时保持选中项状态
+      renderProductPanel();
+    }
+  }
+
+  function closeProductPanel() {
+    if (!state.productBarExpanded) return;
+    state.productBarExpanded = false;
+    try { sessionStorage.setItem('zlt.productBar.expanded', '0'); } catch (err) { /* ignore */ }
+    applyProductPanelState();
+  }
+
+  function updateSidebarVariantState() {
+    const isB = state.variant === 'B';
+    if (dom.sideZltBtn) {
+      dom.sideZltBtn.classList.toggle('is-active', !isB);
+      if (!isB) dom.sideZltBtn.setAttribute('aria-current', 'page');
+      else dom.sideZltBtn.removeAttribute('aria-current');
+    }
+    if (dom.sideZltBBtn) {
+      dom.sideZltBBtn.classList.toggle('is-active', isB);
+      if (isB) dom.sideZltBBtn.setAttribute('aria-current', 'page');
+      else dom.sideZltBBtn.removeAttribute('aria-current');
+    }
+  }
+
+  function renderProductNav() {
+    document.body.dataset.variant = state.variant;
+    updateSidebarVariantState();
+    const bl = D.getBusinessLine(state.businessLine);
+    if (state.variant === 'B') {
+      if (dom.productSection) dom.productSection.hidden = true;
+      if (dom.lineHeader) dom.lineHeader.hidden = false;
+      if (dom.lineHeaderName) {
+        dom.lineHeaderName.textContent = bl ? bl.name : '';
+        dom.lineHeaderName.dataset.bl = bl ? bl.id : '';
+      }
+      if (dom.lineHeaderCat) dom.lineHeaderCat.textContent = bl ? bl.categoryName : '';
+      if (dom.lineIntroBtn) dom.lineIntroBtn.dataset.bl = bl ? bl.id : '';
+      if (dom.sideTree) dom.sideTree.hidden = false;
+      renderSideTree();
+      return;
+    }
+    if (dom.productSection) dom.productSection.hidden = false;
+    if (dom.lineHeader) dom.lineHeader.hidden = true;
+    if (dom.currentLineChip) {
+      dom.currentLineChip.textContent = bl ? bl.name : '';
+      dom.currentLineChip.dataset.bl = bl ? bl.id : '';
+    }
+    if (dom.currentLineCat) dom.currentLineCat.textContent = bl ? bl.categoryName : '';
+    if (dom.productToggleText) dom.productToggleText.textContent = '全部产品线 (' + D.BUSINESS_LINES.length + ')';
+    applyProductPanelState();
+    if (dom.sideTree) {
+      dom.sideTree.hidden = true;
+      dom.sideTree.innerHTML = '';
+    }
+    if (dom.sideZltBBtn) {
+      dom.sideZltBBtn.setAttribute('aria-expanded', 'false');
+      dom.sideZltBBtn.classList.remove('is-open');
+    }
+  }
+
+  function renderSideTree() {
+    if (state.variant !== 'B' || !dom.sideTree) return;
+    const open = !!state.sidebarTreeOpen;
+    dom.sideTree.hidden = !open;
+    if (dom.sideZltBBtn) {
+      dom.sideZltBBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      dom.sideZltBBtn.classList.toggle('is-open', open);
+    }
+    if (!open) {
+      dom.sideTree.innerHTML = '';
+      return;
+    }
+    let html = '';
+    D.BUSINESS_LINE_CATEGORIES.forEach(function (cat) {
+      const expanded = state.sidebarExpandedGroup === cat.key;
+      html += '<div class="side-group' + (expanded ? ' is-open' : '') + '" data-group="' + cat.key + '">' +
+        '<button type="button" class="side-group__btn" data-group-toggle="' + cat.key + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
+        '<span class="side-group__label">' + U.escapeHtml(cat.label) + '</span>' +
+        '<span class="side-group__count">' + cat.count + '</span>' +
+        '<span class="side-group__caret" aria-hidden="true"></span></button>' +
+        '<div class="side-group__items"' + (expanded ? '' : ' hidden') + '>';
+      D.getBusinessLinesByCategory(cat.key).forEach(function (bl) {
+        const active = state.route !== 'ai' && state.businessLine === bl.id;
+        html += '<button type="button" class="side-leaf' + (active ? ' is-active' : '') + '" data-line="' + U.escapeHtml(bl.id) +
+          '" aria-current="' + (active ? 'page' : 'false') + '" title="' + U.escapeHtml(bl.name) + '">' +
+          U.escapeHtml(bl.name) + '</button>';
+      });
+      html += '</div></div>';
+    });
+    if (state.aiAllowed) {
+      const aiActive = state.route === 'ai';
+      html += '<button type="button" class="side-leaf side-leaf--ai' + (aiActive ? ' is-active' : '') +
+        '" data-side-ai="1" aria-current="' + (aiActive ? 'page' : 'false') + '">AI智能问答</button>';
+    }
+    dom.sideTree.innerHTML = html;
+  }
+
+  function setSidebarCollapsed(collapsed) {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    if (dom.sideCollapseBtn) {
+      const text = dom.sideCollapseBtn.querySelector('.side-collapse__text');
+      if (text) text.textContent = collapsed ? '展开菜单' : '收起菜单';
+      dom.sideCollapseBtn.title = collapsed ? '展开菜单' : '收起菜单';
+    }
   }
 
   function renderLibraryTabs() {
@@ -254,17 +550,9 @@
   }
 
   function renderDatasetStrip() {
-    // 数据集说明条已移除；此处同步维护动作与查询按钮状态。
+    // 数据集说明条已移除；此处同步维护动作与查询区状态。
     renderMaintainerActions();
-    renderQueryAction();
-  }
-
-  function renderQueryAction() {
-    if (!dom.fieldQueryBtn) return;
-    const dataset = currentDataset();
-    const ready = !!dataset && dataset.status === 'ready';
-    dom.fieldQueryBtn.disabled = !ready;
-    dom.fieldQueryBtn.title = ready ? '' : '该数据集尚未就绪，暂不能查询';
+    renderQueryBar();
   }
 
   /* =========================================================
@@ -312,18 +600,43 @@
     }, 150);
   }
 
-  function selectBusinessLine(id) {
-    if (!id || state.businessLine === id) return;
+  function selectBusinessLine(id, opts) {
+    if (!id) return;
+    const options = opts || {};
+    const bl = D.getBusinessLine(id);
+    if (!bl) return;
+    if (state.businessLine === id) {
+      if (state.variant === 'A' && options.fromPanel) {
+        setTimeout(function () { closeProductPanel(); }, 150);
+      }
+      return;
+    }
     state.businessLine = id;
-    resetContextState();
+    if (state.variant === 'B') {
+      state.sidebarExpandedGroup = bl.category;
+      state.sidebarTreeOpen = true;
+      persistSidebarTree();
+      persistLastLine(id);
+      if (window.location.hash.indexOf('#/ai-ask') !== 0) {
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search + '#/supply?line=' + encodeURIComponent(id));
+        } catch (err) { /* ignore */ }
+      }
+    }
+    const deferProductClose = state.variant === 'A' && !!options.fromPanel;
+    resetContextState(deferProductClose);
     renderProductChips();
     renderLibraryTabs();
+    renderBreadcrumb();
     renderDatasetStrip();
     renderConditions();
     renderResultHead();
     renderResults();
     closeAllLayers();
     loadBrowseList();
+    if (deferProductClose) {
+      setTimeout(function () { closeProductPanel(); }, 150);
+    }
   }
 
   function switchLibrary(id) {
@@ -339,8 +652,9 @@
     loadBrowseList();
   }
 
-  function resetContextState() {
+  function resetContextState(deferProductClose) {
     closeColumnPanel();
+    if (!deferProductClose) closeProductPanel();
     resetTableScroll();
     state.keyword = '';
     state.keywordExact = false;
@@ -348,6 +662,8 @@
     state.page = 1;
     state.hasQueried = false;
     state.loading = false;
+    state.viewMode = 'browse';
+    state.queryBarCollapsed = true;
     state.rows = [];
     state.total = 0;
     state.totalPages = 1;
@@ -361,13 +677,14 @@
     state.editMenuOpen = false;
     dom.transferBanner.hidden = true;
     dom.matchHint.hidden = true;
+    clearQueryError();
     const dataset = currentDataset();
     state.resultStatus = dataset && dataset.status !== 'ready' ? 'dataset' : 'initial';
   }
 
   /**
-   * 默认列表：选中已就绪数据集后先展示全部记录，不伪造查询条件。
-   * 关键词/字段查询仍通过右侧查询面板完成，至少一个条件的校验不变。
+   * 浏览态：选中就绪数据集后展示全部记录（无关键词/字段条件），
+   * 摘要为“共 N 条 · 浏览全部”；条件查询需至少一个有效条件。
    */
   function loadBrowseList() {
     const dataset = currentDataset();
@@ -388,6 +705,7 @@
     state.hasQueried = true;
     state.loading = false;
     state.explicitSort = false;
+    state.viewMode = 'browse';
     state.selection = new Set();
     state.editMenuOpen = false;
     state.lastQuery = {
@@ -400,23 +718,27 @@
     state.resultStatus = result.total ? 'success' : 'empty';
     renderProductChips();
     renderMaintainerActions();
-    renderConditions();
+    renderQueryBar();
     renderResultHead();
     renderResults();
-    renderDatasetStrip();
-    return true;
   }
 
   function switchDataset(businessLineId, libraryType) {
     if (!businessLineId) return;
     state.businessLine = businessLineId;
     state.library = libraryType || 'resource';
-    state.keyword = '';
-    state.keywordExact = false;
-    state.filters = [];
+    if (state.variant === 'B') {
+      const bl = D.getBusinessLine(businessLineId);
+      if (bl) {
+        state.sidebarExpandedGroup = bl.category;
+        state.sidebarTreeOpen = true;
+        persistSidebarTree();
+      }
+    }
     resetContextState();
     renderProductChips();
     renderLibraryTabs();
+    renderBreadcrumb();
     renderDatasetStrip();
     renderConditions();
     renderResultHead();
@@ -431,15 +753,15 @@
   function validateQuery() {
     if (!state.businessLine) {
       toast('请先选择产品线', 'error');
-      const first = dom.productChips.querySelector('button');
-      if (first) first.focus();
       return false;
     }
     if (!String(state.keyword || '').trim() && !state.filters.length) {
-      toast('请打开「查询」，至少填写一个关键词或字段条件', 'error');
-      openFieldDrawer();
+      showQueryError('请至少填写一个关键词或字段条件后查询');
+      setQueryPanel(true, true);
+      dom.globalSearch.focus();
       return false;
     }
+    clearQueryError();
     return true;
   }
 
@@ -459,6 +781,7 @@
       return;
     }
     if (!validateQuery()) return;
+    state.viewMode = 'query';
     state.hasQueried = true;
     state.loading = true;
     state.page = 1;
@@ -540,6 +863,7 @@
   }
 
   function renderConditions() {
+    if (!dom.conditionTags) return;
     const parts = [];
     if (state.keyword) {
       parts.push('<span class="condition-tag"><span class="condition-tag__text">关键词：' +
@@ -552,41 +876,34 @@
         '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
     });
     dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
-    const showBar = parts.length > 0;
-    if (dom.resultToolbar) dom.resultToolbar.hidden = !showBar;
-    document.body.classList.toggle('has-condition-bar', showBar);
-    if (showBar && dom.resultToolbar) {
-      document.documentElement.style.setProperty('--condition-bar-h', dom.resultToolbar.offsetHeight + 'px');
+    const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
+    if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
+    if (dom.filterBadge) {
+      dom.filterBadge.hidden = state.filters.length === 0;
+      dom.filterBadge.textContent = state.filters.length;
     }
-    const badgeCount = (state.keyword ? 1 : 0) + state.filters.length;
-    if (dom.queryConditionBadge) {
-      dom.queryConditionBadge.textContent = badgeCount;
-      dom.queryConditionBadge.hidden = badgeCount === 0;
-    }
-    syncConditionBarHeight();
-  }
-
-  function syncConditionBarHeight() {
-    if (!dom.resultToolbar || dom.resultToolbar.hidden) return;
-    document.documentElement.style.setProperty('--condition-bar-h', dom.resultToolbar.offsetHeight + 'px');
+    syncQueryBarHeight();
   }
 
   function renderResultHead() {
-    if (!dom.toolbarSummary) return;
+    if (!dom.querySummary) return;
     let text = '';
     if (state.loading || state.resultStatus === 'loading') {
       text = '查询中…';
     } else if (state.resultStatus === 'success' || state.resultStatus === 'empty') {
       const last = state.lastQuery || {};
-      const mode = last.exact ? '精确匹配' : (last.keyword ? '模糊匹配' : '字段条件');
+      let mode;
+      if (state.viewMode === 'browse') mode = '浏览全部';
+      else if (last.exact) mode = '精确匹配';
+      else if (last.keyword) mode = '模糊匹配';
+      else mode = '字段条件';
       text = '共 ' + state.total + ' 条 · ' + mode;
     } else if (state.resultStatus === 'dataset') {
       const dataset = currentDataset();
       const status = dataset ? D.STATUS_META[dataset.status] : null;
       text = status ? status.label : '数据集未就绪';
     }
-    dom.toolbarSummary.textContent = text;
-    syncConditionBarHeight();
+    dom.querySummary.textContent = text;
   }
 
   function fieldName(code, schema) {
@@ -614,10 +931,10 @@
       if (state.weakHint && state.relevanceMode) {
         dom.matchHint.innerHTML =
           '<span class="match-hint__icon">!</span>' +
-          '<span>更多弱匹配记录，建议切换「精确查询」或细化关键词。当前首屏高匹配占比 ' +
+          '<span>更多弱匹配记录，建议切换「精确搜索」或细化关键词。当前首屏高匹配占比 ' +
           Math.round((state.rows.filter(function (r) { return r.match && r.match.score >= 50; }).length / Math.max(1, state.rows.length)) * 100) +
           '%。</span>' +
-          '<button type="button" class="btn btn--plain btn--sm" data-action="exact-on">切换为精确查询</button>';
+          '<button type="button" class="btn btn--plain btn--sm" data-action="exact-on">切换为精确搜索</button>';
       }
       renderTable();
       renderPager();
@@ -662,9 +979,9 @@
       const exact = !!(state.lastQuery && state.lastQuery.exact);
       if (exact) {
         return '<div class="empty-state__icon">' + ICONS.search + '</div>' +
-          '<div class="empty-state__title">精确查询未找到完全相等的记录</div>' +
-          '<div class="empty-state__desc">当前关键词「' + U.escapeHtml(state.keyword) + '」没有命中任何字段值。可取消“精确查询”，改为模糊匹配后重试。</div>' +
-          '<div class="empty-state__actions"><button type="button" class="btn btn--primary" data-action="exact-off">取消精确查询，改为模糊匹配</button>' +
+          '<div class="empty-state__title">精确搜索未找到完全相等的记录</div>' +
+          '<div class="empty-state__desc">当前关键词「' + U.escapeHtml(state.keyword) + '」没有命中任何字段值。可取消“精确搜索”，改为模糊匹配后重试。</div>' +
+          '<div class="empty-state__actions"><button type="button" class="btn btn--primary" data-action="exact-off">取消精确搜索，改为模糊匹配</button>' +
           '<button type="button" class="btn btn--plain" data-action="focus-keyword">调整关键词</button></div>';
       }
       return '<div class="empty-state__icon">' + ICONS.empty + '</div>' +
@@ -705,7 +1022,7 @@
   const COLUMN_DEFAULT_WIDTH = {
     unitLevel2: 104, unitLevel3: 118, projectName: 210, province: 110, cityDistrict: 110,
     resourceScarcity: 96, resourceCategory: 100, supplyContent: 290, supplierName: 190,
-    actualPerformanceAmountWan: 112, cooperationYear: 90, contactName: 90, contactPhone: 120,
+    actualPerformanceAmountWan: 172, cooperationYear: 100, contactName: 90, contactPhone: 120,
     updatedAt: 140, __priceStatus: 92,
     expertName: 110, expertPosition: 110, professionalTitle: 90, expertCategory: 96, domainTags: 240,
     costItemCategory: 180, featureDescription: 300, subcontractMode: 100,
@@ -1260,129 +1577,102 @@
   }
 
   /* =========================================================
-     条件操作
+     固定查询区（收起态：全库搜索；展开态：条件 + 字段）
      ========================================================= */
 
-  function clearConditions() {
-    state.keyword = '';
-    state.keywordExact = false;
-    state.filters = [];
-    state.hasQueried = false;
-    state.lastQuery = null;
-    state.queryToken += 1;
-    state.loading = false;
-    state.rows = [];
-    state.total = 0;
-    state.totalPages = 1;
-    state.page = 1;
-    state.relevanceMode = false;
-    state.weakHint = false;
-    state.selection = new Set();
-    state.editMenuOpen = false;
-    state.transfer = null;
-    dom.transferBanner.hidden = true;
+  function syncQueryBarHeight() {
+    if (!dom.queryBar) return;
+    document.documentElement.style.setProperty('--query-bar-h', dom.queryBar.offsetHeight + 'px');
+  }
+
+  function updateExactToggle() {
+    if (!dom.exactToggle) return;
+    dom.exactToggle.checked = !!state.keywordExact;
+  }
+
+  function applyQueryPanelState() {
+    const expanded = !state.queryBarCollapsed;
+    if (dom.queryPanel) dom.queryPanel.hidden = !expanded;
+    if (dom.queryActions) {
+      const row = dom.queryBar ? dom.queryBar.querySelector('.query-bar__row') : null;
+      if (expanded && dom.queryFieldsWrap) {
+        if (dom.queryActions.parentElement !== dom.queryFieldsWrap) dom.queryFieldsWrap.appendChild(dom.queryActions);
+      } else if (row && dom.queryActions.parentElement !== row) {
+        row.appendChild(dom.queryActions);
+      }
+    }
+    if (dom.queryExpand) {
+      dom.queryExpand.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      dom.queryExpand.classList.toggle('is-open', expanded);
+      const label = expanded ? '收起查询条件' : '展开查询条件';
+      dom.queryExpand.setAttribute('aria-label', label);
+      if (!dom.queryExpand.disabled) dom.queryExpand.title = label;
+    }
+  }
+
+  function setQueryPanel(expanded, silent) {
+    state.queryBarCollapsed = !expanded;
+    applyQueryPanelState();
+    if (!silent) syncQueryBarHeight();
+    syncQueryBarHeight();
+  }
+
+  function renderQueryBar() {
     const dataset = currentDataset();
-    if (dataset && dataset.status === 'ready') {
-      loadBrowseList();
-      return;
+    const ready = !!dataset && dataset.status === 'ready';
+    if (dom.globalSearch) {
+      dom.globalSearch.value = state.keyword || '';
+      dom.globalSearch.disabled = !ready;
+      dom.globalSearch.title = ready ? '' : '该数据集尚未就绪，暂不能查询';
     }
-    state.resultStatus = dataset && dataset.status !== 'ready' ? 'dataset' : 'initial';
-    renderProductChips();
-    renderConditions();
-    renderResultHead();
-    renderResults();
+    if (dom.clearKeyword) dom.clearKeyword.hidden = !String(state.keyword || '').trim();
+    updateExactToggle();
+    if (dom.searchBtn) dom.searchBtn.disabled = !ready;
+    if (dom.panelReset) dom.panelReset.disabled = !ready;
+    if (dom.panelSearch) dom.panelSearch.disabled = !ready;
+    if (dom.exactToggle) dom.exactToggle.disabled = !ready;
+    if (dom.queryExpand) {
+      dom.queryExpand.disabled = !ready;
+      dom.queryExpand.title = ready ? '' : '该数据集尚未就绪，暂不能查询';
+    }
+    if (!ready) state.queryBarCollapsed = true;
+    applyQueryPanelState();
+    if (dom.queryExpand && ready) {
+      dom.queryExpand.title = state.queryBarCollapsed ? '展开查询条件' : '收起查询条件';
+    }
+    renderQueryFields();
+    renderQueryConditions();
+    syncQueryBarHeight();
   }
 
-  function removeKeyword() {
-    state.keyword = '';
-    renderConditions();
-    if (state.lastQuery) {
-      state.lastQuery.keyword = '';
-      state.lastQuery.exact = false;
-      state.keywordExact = false;
-      if (!state.lastQuery.keyword && !state.filters.length) {
-        clearConditions();
-        return;
-      }
-      state.page = 1;
-      rerunCurrent();
+  function renderQueryConditions() {
+    const parts = [];
+    if (state.keyword) {
+      parts.push('<span class="condition-tag"><span class="condition-tag__text">关键词：' +
+        U.escapeHtml(state.keyword) + (state.keywordExact ? '（精确）' : '') +
+        '</span><button type="button" class="condition-tag__close" data-remove-keyword="1" aria-label="移除关键词">×</button></span>');
+    }
+    state.filters.forEach(function (filter, index) {
+      parts.push('<span class="condition-tag"><span class="condition-tag__text">' +
+        U.escapeHtml(U.filterLabel(filter, currentSchema())) +
+        '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
+    });
+    dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
+    const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
+    if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
+    if (dom.filterBadge) {
+      dom.filterBadge.hidden = state.filters.length === 0;
+      dom.filterBadge.textContent = state.filters.length;
     }
   }
 
-  function removeFilter(index) {
-    state.filters.splice(index, 1);
-    renderConditions();
-    if (state.lastQuery) {
-      state.lastQuery.filters = state.filters.slice();
-      if (!state.lastQuery.keyword && !state.filters.length) {
-        clearConditions();
-        return;
-      }
-      state.page = 1;
-      rerunCurrent();
-    }
-  }
-
-  /* =========================================================
-     查询面板（字段条件 + 全局搜索）
-     ========================================================= */
-
-  function openFieldDrawer(fieldCode) {
-    closeColumnPanel();
-    if (!state.businessLine) {
-      toast('请先选择产品线', 'error');
-      const first = dom.productChips.querySelector('button');
-      if (first) first.focus();
-      return;
-    }
+  function renderQueryFields() {
+    if (!dom.queryFields) return;
     const dataset = currentDataset();
     if (!dataset || dataset.status !== 'ready') {
-      toast('该数据集尚未就绪，暂不能添加字段条件', 'error');
+      dom.queryFields.innerHTML = '';
       return;
     }
-    clearDrawerError();
-    renderDrawerCurrent();
-    dom.drawerQuickInput.value = state.keyword;
-    dom.drawerQuickClear.hidden = !state.keyword;
-    dom.drawerExact.checked = !!state.keywordExact;
-    renderDrawerFields();
-    openLayer('fieldDrawerMask');
-    setTimeout(function () {
-      if (fieldCode) focusDrawerField(fieldCode);
-      else dom.drawerQuickInput.focus();
-    }, 60);
-  }
-
-  function renderDrawerCurrent() {
-    if (!dom.drawerCurrent) return;
-    const chips = [];
-    const bl = state.businessLine ? D.getBusinessLine(state.businessLine) : null;
-    const lib = state.library ? D.getLibrary(state.library) : null;
-    chips.push(bl ? bl.name : '未选择产品线');
-    if (lib) chips.push(lib.name);
-    if (state.keyword) chips.push('关键词：' + state.keyword + (state.keywordExact ? '（精确）' : ''));
-    state.filters.forEach(function (filter) {
-      chips.push(U.filterLabel(filter, currentSchema()));
-    });
-    dom.drawerCurrent.innerHTML = chips.map(function (chip) {
-      return '<span class="query-chip">' + U.escapeHtml(chip) + '</span>';
-    }).join('');
-  }
-
-  function focusDrawerField(fieldCode) {
-    if (!dom.drawerFields) return;
-    const item = dom.drawerFields.querySelector('.field-item[data-code="' + fieldCode + '"]');
-    if (!item) return;
-    $$('.field-item.is-focused', dom.drawerFields).forEach(function (other) {
-      other.classList.remove('is-focused');
-    });
-    item.classList.add('is-focused');
-    item.scrollIntoView({ block: 'center' });
-    const control = item.querySelector('input, select, .mselect__control');
-    if (control) control.focus();
-  }
-
-  function renderDrawerFields() {
     const schema = currentSchema();
     const html = schema.filter(function (field) { return field.queryable; }).map(function (field) {
       const filter = findFilter(field.code);
@@ -1390,8 +1680,8 @@
         '<label title="' + U.escapeHtml(field.name) + '">' + U.escapeHtml(field.name) + '</label>' +
         '<div class="field-item__control">' + renderQueryControl(field, filter) + '</div></div>';
     });
-    dom.drawerFields.innerHTML = html.join('');
-    $$('.mselect', dom.drawerFields).forEach(function (mselect) {
+    dom.queryFields.innerHTML = html.join('');
+    $$('.mselect', dom.queryFields).forEach(function (mselect) {
       updateMselectText(mselect);
     });
   }
@@ -1460,10 +1750,11 @@
     }
   }
 
-  function collectDrawerFilters() {
+  function collectQueryFilters() {
     const filters = [];
     let error = '';
-    $$('.field-item[data-code]', dom.drawerFields).forEach(function (item) {
+    if (!dom.queryFields) return { filters: filters, error: error };
+    $$('.field-item[data-code]', dom.queryFields).forEach(function (item) {
       const code = item.dataset.code;
       const field = currentSchema().find(function (f) { return f.code === code; });
       if (!field) return;
@@ -1511,61 +1802,120 @@
     return { filters: filters, error: error };
   }
 
-  function submitFieldDrawer() {
-    const quick = dom.drawerQuickInput.value.trim();
-    const collected = collectDrawerFilters();
-    if (collected.error) {
-      showDrawerError(collected.error);
-      return;
-    }
-    if (!quick && !collected.filters.length) {
-      showDrawerError('请至少填写一个字段条件或全局搜索词后查询。');
-      return;
-    }
-    state.keyword = quick;
-    state.keywordExact = !!dom.drawerExact.checked;
+  function syncQueryDraft() {
+    const collected = collectQueryFilters();
+    if (collected.error) return;
     state.filters = collected.filters;
-    renderConditions();
-    closeLayer('fieldDrawerMask', true);
-    executeQuery();
-    setTimeout(function () {
-      if (dom.fieldQueryBtn) {
-        try { dom.fieldQueryBtn.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-      }
-    }, 0);
+    renderQueryConditions();
   }
 
-  function showDrawerError(message) {
-    let error = dom.drawerFields.parentNode.querySelector('.drawer-error');
-    if (!error) {
-      error = document.createElement('div');
-      error.className = 'drawer-error';
-      dom.drawerFields.parentNode.insertBefore(error, dom.drawerFields);
+  function showQueryError(message) {
+    if (!dom.queryError) return;
+    dom.queryError.textContent = message;
+    dom.queryError.classList.add('is-error');
+  }
+
+  function clearQueryError() {
+    if (!dom.queryError) return;
+    dom.queryError.textContent = '';
+    dom.queryError.classList.remove('is-error');
+  }
+
+  function submitQuery() {
+    const dataset = currentDataset();
+    if (!dataset || dataset.status !== 'ready') {
+      toast('该数据集尚未就绪，暂不能查询', 'error');
+      return;
     }
-    error.textContent = message;
-    error.scrollIntoView({ block: 'nearest' });
+    const keyword = String(dom.globalSearch.value || '').trim();
+    const collected = collectQueryFilters();
+    if (collected.error) {
+      showQueryError(collected.error);
+      setQueryPanel(true, true);
+      return;
+    }
+    if (!keyword && !collected.filters.length) {
+      showQueryError('请至少填写一个关键词或字段条件后查询');
+      setQueryPanel(true, true);
+      dom.globalSearch.focus();
+      return;
+    }
+    state.keyword = keyword;
+    state.keywordExact = !!state.keywordExact;
+    state.filters = collected.filters;
+    clearQueryError();
+    setQueryPanel(false, true);
+    renderQueryConditions();
+    syncQueryBarHeight();
+    executeQuery();
   }
 
-  function clearDrawerError() {
-    const error = dom.drawerFields.parentNode.querySelector('.drawer-error');
-    if (error) error.remove();
+  function clearConditions() {
+    state.keyword = '';
+    state.keywordExact = false;
+    state.filters = [];
+    state.hasQueried = false;
+    state.lastQuery = null;
+    state.queryToken += 1;
+    state.loading = false;
+    state.viewMode = 'browse';
+    state.rows = [];
+    state.total = 0;
+    state.totalPages = 1;
+    state.page = 1;
+    state.relevanceMode = false;
+    state.weakHint = false;
+    state.selection = new Set();
+    state.editMenuOpen = false;
+    state.transfer = null;
+    state.queryBarCollapsed = true;
+    state.explicitSort = false;
+    dom.transferBanner.hidden = true;
+    clearQueryError();
+    const dataset = currentDataset();
+    if (dataset && dataset.status === 'ready') {
+      renderQueryBar();
+      loadBrowseList();
+      return;
+    }
+    state.resultStatus = dataset && dataset.status !== 'ready' ? 'dataset' : 'initial';
+    renderQueryBar();
+    renderResultHead();
+    renderResults();
   }
 
-  function resetFieldDrawer() {
-    clearDrawerError();
-    dom.drawerQuickInput.value = '';
-    dom.drawerQuickClear.hidden = true;
-    dom.drawerExact.checked = false;
-    $$('.field-item input[type="text"], .field-item input[type="number"], .field-item input[type="date"]', dom.drawerFields).forEach(function (input) {
-      input.value = '';
-    });
-    $$('.field-item input[type="checkbox"]', dom.drawerFields).forEach(function (input) {
-      input.checked = false;
-    });
-    $$('.field-item select', dom.drawerFields).forEach(function (select) {
-      select.value = '';
-    });
-    $$('.mselect', dom.drawerFields).forEach(updateMselectText);
+  function removeKeyword() {
+    state.keyword = '';
+    if (dom.globalSearch) dom.globalSearch.value = '';
+    if (dom.clearKeyword) dom.clearKeyword.hidden = true;
+    if (state.lastQuery && state.lastQuery.keyword) {
+      state.lastQuery.keyword = '';
+      state.lastQuery.exact = false;
+      state.keywordExact = false;
+      updateExactToggle();
+      if (!state.lastQuery.keyword && !state.filters.length) {
+        clearConditions();
+        return;
+      }
+      state.page = 1;
+      rerunCurrent();
+    }
+    renderQueryConditions();
+  }
+
+  function removeFilter(index) {
+    state.filters.splice(index, 1);
+    renderQueryFields();
+    renderQueryConditions();
+    if (state.lastQuery) {
+      state.lastQuery.filters = state.filters.slice();
+      if (!state.lastQuery.keyword && !state.filters.length) {
+        clearConditions();
+        return;
+      }
+      state.page = 1;
+      rerunCurrent();
+    }
   }
 
   /* =========================================================
@@ -2468,11 +2818,6 @@
         return;
       } catch (err) { /* ignore */ }
     }
-    if (id === 'fieldDrawerMask' && dom.fieldQueryBtn) {
-      try {
-        dom.fieldQueryBtn.focus({ preventScroll: true });
-      } catch (err) { /* ignore */ }
-    }
   }
 
   function closeLayer(id, skipFocus) {
@@ -2574,99 +2919,18 @@
      事件绑定
      ========================================================= */
 
-  function initMascotDrag() {
-    const el = dom.aiMascot;
-    if (!el) return;
-    let dragging = false;
-    let moved = false;
-    let startX = 0;
-    let startY = 0;
-    let originLeft = 0;
-    let originTop = 0;
-
-    function clampPosition(left, top) {
-      const maxLeft = Math.max(8, window.innerWidth - el.offsetWidth - 8);
-      const maxTop = Math.max(56, window.innerHeight - el.offsetHeight - 8);
-      return {
-        left: Math.max(8, Math.min(maxLeft, left)),
-        top: Math.max(56, Math.min(maxTop, top))
-      };
-    }
-
-    function onMove(event) {
-      if (!dragging) return;
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
-      moved = true;
-      if (event.cancelable) event.preventDefault();
-      const pos = clampPosition(originLeft + dx, originTop + dy);
-      el.style.left = pos.left + 'px';
-      el.style.top = pos.top + 'px';
-    }
-
-    function endDrag(event) {
-      if (!dragging) return;
-      dragging = false;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', endDrag);
-      window.removeEventListener('pointercancel', endDrag);
-      el.classList.remove('is-dragging');
-      document.body.classList.remove('is-mascot-dragging');
-      if (moved) {
-        el.dataset.dragMoved = '1';
-        setTimeout(function () { delete el.dataset.dragMoved; }, 400);
-      }
-      if (event && event.pointerId != null) {
-        try { el.releasePointerCapture(event.pointerId); } catch (err) { /* ignore */ }
-      }
-    }
-
-    el.addEventListener('pointerdown', function (event) {
-      if (event.button !== 0) return;
-      const rect = el.getBoundingClientRect();
-      el.style.left = rect.left + 'px';
-      el.style.top = rect.top + 'px';
-      el.style.right = 'auto';
-      el.style.bottom = 'auto';
-      startX = event.clientX;
-      startY = event.clientY;
-      originLeft = rect.left;
-      originTop = rect.top;
-      dragging = true;
-      moved = false;
-      el.classList.add('is-dragging');
-      document.body.classList.add('is-mascot-dragging');
-      try { el.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', endDrag);
-      window.addEventListener('pointercancel', endDrag);
+  function initBackToTop() {
+    if (!dom.backToTop) return;
+    dom.backToTop.addEventListener('click', function () {
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     });
+    updateBackToTop();
+  }
 
-    // 阻止浏览器把蓝宝当作链接进行原生拖拽，否则鼠标按住移动不会触发 pointermove
-    el.addEventListener('mousedown', function (event) {
-      if (event.button === 0) event.preventDefault();
-    });
-    el.addEventListener('dragstart', function (event) {
-      event.preventDefault();
-    });
-    el.addEventListener('selectstart', function (event) {
-      event.preventDefault();
-    });
-
-    el.addEventListener('click', function (event) {
-      if (el.dataset.dragMoved) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }, true);
-
-    window.addEventListener('resize', function () {
-      if (!el.style.left) return;
-      const pos = clampPosition(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0);
-      el.style.left = pos.left + 'px';
-      el.style.top = pos.top + 'px';
-    });
+  function updateBackToTop() {
+    if (!dom.backToTop) return;
+    dom.backToTop.classList.toggle('is-visible', window.scrollY > 300);
   }
 
   function bindGlobalEvents() {
@@ -2675,10 +2939,8 @@
     window.addEventListener('resize', U.debounce(function () { renderResultHead(); }, 180));
     window.addEventListener('resize', U.debounce(function () {
       syncTableHeadScroll();
+      syncQueryBarHeight();
       if (state.columnPanelOpen) positionColumnPanel();
-      if (dom.resultToolbar && !dom.resultToolbar.hidden) {
-        document.documentElement.style.setProperty('--condition-bar-h', dom.resultToolbar.offsetHeight + 'px');
-      }
       if (dom.pager && !dom.pager.hidden) {
         document.documentElement.style.setProperty('--pager-h', dom.pager.offsetHeight + 'px');
       }
@@ -2687,6 +2949,7 @@
     window.addEventListener('scroll', function () {
       if (state.columnPanelOpen) closeColumnPanel();
     }, { passive: true });
+    window.addEventListener('scroll', updateBackToTop, { passive: true });
 
     document.addEventListener('click', function (event) {
       const closeBtn = event.target.closest('[data-close]');
@@ -2707,6 +2970,10 @@
       }
       if (!event.target.closest('#editMenuWrap')) closeEditMenu();
       if (!event.target.closest('#columnPanel') && !event.target.closest('.col-settings')) closeColumnPanel();
+      const clickPath = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const insideProduct = (event.target.closest && event.target.closest('#productSection')) ||
+        clickPath.some(function (node) { return node && node.id === 'productSection'; });
+      if (!insideProduct) closeProductPanel();
     });
 
     document.addEventListener('keydown', function (event) {
@@ -2724,59 +2991,129 @@
         if (open.length) {
           const last = open[open.length - 1];
           closeLayer(last.id);
+          return;
+        }
+        if (state.productBarExpanded) {
+          closeProductPanel();
+          if (dom.toggleProductPanel) dom.toggleProductPanel.focus();
+          return;
+        }
+        if (!state.queryBarCollapsed) {
+          setQueryPanel(false);
+          if (dom.queryExpand) dom.queryExpand.focus();
         }
       }
+    });
+  }
+
+  function bindProductTooltip(container) {
+    if (!container) return;
+    container.addEventListener('mouseover', function (event) {
+      const btn = event.target.closest('[data-bl]');
+      if (!btn) return;
+      if (btn.contains(event.relatedTarget)) return;
+      startTooltip(btn);
+    });
+    container.addEventListener('mouseout', function (event) {
+      const btn = event.target.closest('[data-bl]');
+      if (!btn) return;
+      if (btn.contains(event.relatedTarget)) return;
+      hideTooltip();
+    });
+    container.addEventListener('focusin', function (event) {
+      const btn = event.target.closest('[data-bl]');
+      if (btn) startTooltip(btn);
+    });
+    container.addEventListener('focusout', function (event) {
+      const btn = event.target.closest('[data-bl]');
+      if (btn) hideTooltip();
     });
   }
 
   function bindWorkbenchEvents() {
     if (dom.sideCollapseBtn) {
       dom.sideCollapseBtn.addEventListener('click', function () {
-        document.body.classList.toggle('sidebar-collapsed');
-        const collapsed = document.body.classList.contains('sidebar-collapsed');
-        const text = dom.sideCollapseBtn.querySelector('.side-collapse__text');
-        if (text) text.textContent = collapsed ? '展开菜单' : '收起菜单';
-        dom.sideCollapseBtn.title = collapsed ? '展开菜单' : '收起菜单';
+        setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
       });
     }
-    dom.productChips.addEventListener('mouseover', function (event) {
-      const btn = event.target.closest('[data-bl]');
-      if (!btn) return;
-      if (btn.contains(event.relatedTarget)) return;
-      startTooltip(btn);
-    });
-    dom.productChips.addEventListener('mouseout', function (event) {
-      const btn = event.target.closest('[data-bl]');
-      if (!btn) return;
-      if (btn.contains(event.relatedTarget)) return;
-      hideTooltip();
-    });
-    dom.productChips.addEventListener('focusin', function (event) {
-      const btn = event.target.closest('[data-bl]');
-      if (btn) startTooltip(btn);
-    });
-    dom.productChips.addEventListener('focusout', function (event) {
-      const btn = event.target.closest('[data-bl]');
-      if (btn) hideTooltip();
-    });
-    dom.productChips.addEventListener('click', function (event) {
-      const btn = event.target.closest('[data-bl]');
-      if (!btn) return;
-      const isTouch = window.matchMedia && window.matchMedia('(hover: none)').matches;
-      if (isTouch && btn.dataset.tipShown !== '1') {
-        btn.dataset.tipShown = '1';
-        showTooltip(btn);
-        return;
-      }
-      selectBusinessLine(btn.dataset.bl);
-    });
+    if (dom.sideZltBtn) {
+      dom.sideZltBtn.addEventListener('click', function () {
+        if (document.body.classList.contains('sidebar-collapsed')) setSidebarCollapsed(false);
+        if (state.variant === 'A' && state.route !== 'ai') return;
+        switchVariant('A');
+      });
+    }
+    if (dom.sideZltBBtn) {
+      dom.sideZltBBtn.addEventListener('click', function () {
+        const wasCollapsed = document.body.classList.contains('sidebar-collapsed');
+        if (wasCollapsed) setSidebarCollapsed(false);
+        if (state.variant !== 'B') {
+          switchVariant('B');
+          return;
+        }
+        state.sidebarTreeOpen = wasCollapsed ? true : !state.sidebarTreeOpen;
+        persistSidebarTree();
+        renderSideTree();
+      });
+    }
+    if (dom.sideTree) {
+      dom.sideTree.addEventListener('click', function (event) {
+        const aiBtn = event.target.closest('[data-side-ai]');
+        if (aiBtn) { goAi(); return; }
+        const lineBtn = event.target.closest('[data-line]');
+        if (lineBtn) { selectBusinessLine(lineBtn.dataset.line); return; }
+        const groupBtn = event.target.closest('[data-group-toggle]');
+        if (groupBtn) {
+          const key = groupBtn.dataset.groupToggle;
+          state.sidebarExpandedGroup = state.sidebarExpandedGroup === key ? null : key;
+          state.sidebarTreeOpen = true;
+          persistSidebarTree();
+          renderSideTree();
+        }
+      });
+    }
+    if (dom.aiEntryBtn) {
+      dom.aiEntryBtn.addEventListener('click', function () {
+        if (state.route === 'ai') goSupply(); else goAi();
+      });
+    }
+
+    bindProductTooltip(dom.productSection);
+    bindProductTooltip(dom.lineHeader);
+    if (dom.productSection) {
+      dom.productSection.addEventListener('click', function (event) {
+        const toggle = event.target.closest('#toggleProductPanel');
+        if (toggle) {
+          setProductBarExpanded(!state.productBarExpanded);
+          return;
+        }
+        const btn = event.target.closest('[data-bl]');
+        if (!btn) return;
+        const isTouch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+        if (isTouch && btn.dataset.tipShown !== '1') {
+          btn.dataset.tipShown = '1';
+          showTooltip(btn);
+          return;
+        }
+        selectBusinessLine(btn.dataset.bl, { fromPanel: !!btn.closest('#productPanel') });
+      });
+    }
+    if (dom.lineHeaderName) {
+      dom.lineHeaderName.addEventListener('click', function () {
+        showTooltip(dom.lineHeaderName);
+        setTimeout(hideTooltip, 2600);
+      });
+    }
+    if (dom.lineIntroBtn) {
+      dom.lineIntroBtn.addEventListener('click', function () {
+        showTooltip(dom.lineIntroBtn);
+        setTimeout(hideTooltip, 2600);
+      });
+    }
     dom.libraryTabs.addEventListener('click', function (event) {
       const btn = event.target.closest('[data-lib]');
       if (btn) switchLibrary(btn.dataset.lib);
     });
-
-    dom.resetConditions.addEventListener('click', clearConditions);
-    dom.fieldQueryBtn.addEventListener('click', function () { openFieldDrawer(); });
 
     if (dom.columnReset) {
       dom.columnReset.addEventListener('click', resetColumnPrefs);
@@ -2922,24 +3259,7 @@
     });
 
     dom.clearTransfer.addEventListener('click', function () {
-      state.transfer = null;
-      dom.transferBanner.hidden = true;
-      state.keyword = '';
-      state.filters = [];
-      state.keywordExact = false;
-      state.hasQueried = false;
-      state.lastQuery = null;
-      state.queryToken += 1;
-      state.loading = false;
-      if (currentDataset() && currentDataset().status === 'ready') {
-        loadBrowseList();
-        return;
-      }
-      state.resultStatus = currentDataset() && currentDataset().status !== 'ready' ? 'dataset' : 'initial';
-      renderProductChips();
-      renderConditions();
-      renderResultHead();
-      renderResults();
+      clearConditions();
     });
 
     dom.emptyState.addEventListener('click', function (event) {
@@ -2958,15 +3278,22 @@
       }
       if (action === 'demo-query') {
         state.keyword = '机电';
-        openFieldDrawer();
+        if (dom.globalSearch) dom.globalSearch.value = '机电';
+        if (dom.clearKeyword) dom.clearKeyword.hidden = false;
+        state.queryBarCollapsed = true;
+        applyQueryPanelState();
+        renderConditions();
+        syncQueryBarHeight();
+        executeQuery();
         return;
       }
       if (action === 'open-field') {
-        openFieldDrawer();
+        setQueryPanel(true);
         return;
       }
       if (action === 'exact-off') {
         state.keywordExact = false;
+        updateExactToggle();
         if (state.lastQuery) state.lastQuery.exact = false;
         state.page = 1;
         rerunCurrent();
@@ -2974,7 +3301,8 @@
         return;
       }
       if (action === 'focus-keyword') {
-        openFieldDrawer();
+        setQueryPanel(true);
+        if (dom.globalSearch) dom.globalSearch.focus();
         return;
       }
       if (action === 'reset-query') {
@@ -2989,6 +3317,7 @@
     dom.matchHint.addEventListener('click', function (event) {
       if (event.target.closest('[data-action="exact-on"]')) {
         state.keywordExact = true;
+        updateExactToggle();
         if (state.lastQuery) state.lastQuery.exact = true;
         state.page = 1;
         rerunCurrent();
@@ -3090,28 +3419,67 @@
     return dataset.records.find(function (record) { return record.recordId === id && record.recordStatus !== 'deleted'; }) || null;
   }
 
-  function bindDrawerEvents() {
-    dom.fieldDrawerClose.addEventListener('click', function () { closeLayer('fieldDrawerMask'); });
-    dom.drawerSearch.addEventListener('click', submitFieldDrawer);
-    dom.drawerReset.addEventListener('click', resetFieldDrawer);
-    dom.drawerQuickInput.addEventListener('input', function () {
-      dom.drawerQuickClear.hidden = !dom.drawerQuickInput.value.trim();
-    });
-    dom.drawerQuickInput.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') submitFieldDrawer();
-    });
-    dom.drawerQuickClear.addEventListener('click', function () {
-      dom.drawerQuickInput.value = '';
-      dom.drawerQuickClear.hidden = true;
-      dom.drawerQuickInput.focus();
-    });
-    dom.drawerFields.addEventListener('click', function (event) {
-      const control = event.target.closest('.mselect__control');
-      if (control) {
+  function bindQueryEvents() {
+    if (dom.globalSearch) {
+      dom.globalSearch.addEventListener('input', function () {
+        state.keyword = dom.globalSearch.value;
+        if (dom.clearKeyword) dom.clearKeyword.hidden = !dom.globalSearch.value.trim();
+        renderConditions();
+      });
+      dom.globalSearch.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          submitQuery();
+        }
+      });
+    }
+    if (dom.clearKeyword) {
+      dom.clearKeyword.addEventListener('click', function () {
+        if (!dom.globalSearch) return;
+        dom.globalSearch.value = '';
+        state.keyword = '';
+        dom.clearKeyword.hidden = true;
+        renderConditions();
+        dom.globalSearch.focus();
+      });
+    }
+    if (dom.exactToggle) {
+      dom.exactToggle.addEventListener('change', function () {
+        state.keywordExact = !!dom.exactToggle.checked;
+        updateExactToggle();
+        renderConditions();
+      });
+    }
+    if (dom.searchBtn) dom.searchBtn.addEventListener('click', submitQuery);
+    if (dom.queryReset) dom.queryReset.addEventListener('click', clearConditions);
+    if (dom.panelReset) dom.panelReset.addEventListener('click', clearConditions);
+    if (dom.panelSearch) dom.panelSearch.addEventListener('click', submitQuery);
+    if (dom.panelCollapse) {
+      dom.panelCollapse.addEventListener('click', function () {
+        setQueryPanel(false);
+        if (dom.queryExpand) dom.queryExpand.focus();
+      });
+    }
+    if (dom.queryExpand) {
+      dom.queryExpand.addEventListener('click', function () {
+        if (dom.queryExpand.disabled) return;
+        setQueryPanel(state.queryBarCollapsed);
+      });
+    }
+    if (dom.queryFields) {
+      dom.queryFields.addEventListener('input', syncQueryDraft);
+      dom.queryFields.addEventListener('change', function (event) {
+        const checkbox = event.target.closest('.mselect input[type="checkbox"]');
+        if (checkbox) updateMselectText(checkbox.closest('.mselect'));
+        syncQueryDraft();
+      });
+      dom.queryFields.addEventListener('click', function (event) {
+        const control = event.target.closest('.mselect__control');
+        if (!control) return;
         const mselect = control.closest('.mselect');
         const panel = mselect.querySelector('.mselect__panel');
         const willOpen = panel.hidden;
-        $$('.mselect.is-open').forEach(function (other) {
+        $$('.mselect.is-open', dom.queryFields).forEach(function (other) {
           other.classList.remove('is-open');
           const otherPanel = other.querySelector('.mselect__panel');
           if (otherPanel) otherPanel.hidden = true;
@@ -3120,11 +3488,8 @@
           mselect.classList.add('is-open');
           panel.hidden = false;
         }
-        return;
-      }
-      const checkbox = event.target.closest('.mselect input[type="checkbox"]');
-      if (checkbox) updateMselectText(checkbox.closest('.mselect'));
-    });
+      });
+    }
   }
 
   function bindDetailEvents() {
@@ -3251,12 +3616,15 @@
     if (!toggle) return;
     toggle.addEventListener('change', function () {
       state.aiAllowed = toggle.checked;
-      if (dom.aiMascot) dom.aiMascot.hidden = state.route === 'ai' || !state.aiAllowed;
       if (!state.aiAllowed) {
+        toast('已关闭 AI 入口权限（演示）：AI 入口隐藏，直达 AI 页将被拒绝', 'success');
         if (window.location.hash === '#/ai-ask') goSupply();
-        toast('已关闭 AI 入口权限（演示）：蓝宝隐藏，直达 AI 页将被拒绝', 'success');
+        renderBreadcrumb();
+        renderProductChips();
       } else {
         toast('已开启 AI 入口权限（演示）', 'success');
+        renderBreadcrumb();
+        renderProductChips();
       }
     });
   }
@@ -3278,6 +3646,14 @@
     state.filters = (payload.filters || []).filter(function (filter) {
       return schema.some(function (field) { return field.code === filter.fieldCode && field.queryable; });
     });
+    if (state.variant === 'B') {
+      const bl = D.getBusinessLine(state.businessLine);
+      if (bl) {
+        state.sidebarExpandedGroup = bl.category;
+        state.sidebarTreeOpen = true;
+        persistSidebarTree();
+      }
+    }
     state.hasQueried = false;
     state.loading = false;
     state.queryToken += 1;
@@ -3289,6 +3665,7 @@
     state.selection = new Set();
     state.relevanceMode = false;
     state.weakHint = false;
+    state.queryBarCollapsed = false;
     state.resultStatus = (currentDataset() && currentDataset().status === 'ready') ? 'initial' : 'dataset';
     state.transfer = {
       sourceRequestId: payload.sourceRequestId || '',
@@ -3300,16 +3677,22 @@
     const lib = D.getLibrary(state.library);
     dom.transferText.textContent = '已从 AI 查询计划带入条件：' + (bl ? bl.name : state.businessLine) + ' / ' +
       (lib ? lib.name : state.library) + (state.keyword ? ' / 关键词「' + state.keyword + '」' : '') +
-      '。请点击「查询」打开条件确认；可清除带入条件。';
+      '。请在查询区确认后点击搜索或查询；可清除带入条件。';
     dom.transferBanner.hidden = false;
     renderProductChips();
     renderLibraryTabs();
+    renderBreadcrumb();
     renderDatasetStrip();
     renderConditions();
     renderResultHead();
     renderResults();
-    if (window.location.hash !== '#/supply' && window.location.hash !== '') {
-      window.location.hash = '#/supply';
+    const targetHash = state.variant === 'B'
+      ? '#/supply?line=' + encodeURIComponent(state.businessLine)
+      : '#/supply';
+    if (window.location.hash !== targetHash && window.location.hash !== '') {
+      if (window.location.hash.indexOf('#/ai-ask') === 0) {
+        window.location.hash = targetHash;
+      }
     }
     setTimeout(function () {
       const board = document.querySelector('.app-board');

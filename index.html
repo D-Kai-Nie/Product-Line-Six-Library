@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>智链通 · 六库原型 v1.3</title>
+  <title>智链通 · 六库原型 v1.5</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/workbench.css">
   <link rel="stylesheet" href="css/ai.css">
 </head>
-<body data-role="query_user" data-app="supply">
+<body data-role="query_user" data-app="supply" data-variant="A">
   <div class="app" id="app">
     <header class="app-topbar">
       <div class="app-brand">
@@ -72,11 +72,16 @@
             <span class="side-menu__text">分析报告</span>
             <span class="side-menu__drop"></span>
           </button>
-          <button type="button" class="is-active" aria-current="page" title="智链通">
+          <button type="button" class="is-active" id="sideZltBtn" aria-current="page" title="智链通">
             <span class="side-menu__icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.2 10 2l7 3.2v9.6L10 18l-7-3.2Z"></path><path d="M3 5.2 10 8.4l7-3.2M10 8.4V18"></path></svg></span>
             <span class="side-menu__text">智链通</span>
-            <span></span>
           </button>
+          <button type="button" class="side-menu__parent" id="sideZltBBtn" title="智链通（方案二）" aria-expanded="false" aria-controls="sideTree">
+            <span class="side-menu__icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.2 10 2l7 3.2v9.6L10 18l-7-3.2Z"></path><path d="M3 5.2 10 8.4l7-3.2M10 8.4V18"></path></svg></span>
+            <span class="side-menu__text">智链通<em class="side-menu__remark">（方案二）</em></span>
+            <span class="side-menu__caret" aria-hidden="true"></span>
+          </button>
+          <div class="side-tree" id="sideTree" hidden></div>
         </nav>
         <div class="side-footer">
           <button type="button" class="side-collapse" id="sideCollapseBtn" title="收起菜单">
@@ -88,8 +93,10 @@
 
       <main class="app-content" id="mainContent">
         <div class="app-breadcrumb" id="breadcrumb">
-          <svg class="breadcrumb-home" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17H3z"></path><path d="M7.8 17v-5h4.4v5"></path></svg>
-          <span>首页</span><span class="sep">&gt;</span><span>智慧运营</span><span class="sep">&gt;</span><strong>智链通</strong>
+          <div class="app-breadcrumb__path" id="breadcrumbPath">
+            <svg class="breadcrumb-home" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17H3z"></path><path d="M7.8 17v-5h4.4v5"></path></svg>
+            <span>首页</span><span class="sep">&gt;</span><span>智慧运营</span><span class="sep">&gt;</span><strong>智链通</strong>
+          </div>
         </div>
 
         <section class="app-board">
@@ -101,25 +108,25 @@
               <button type="button" class="link-btn" id="clearTransfer">清除带入条件</button>
             </div>
 
-            <section class="product-section" aria-labelledby="productLabel">
-              <div class="section-label" id="productLabel">
-                <span class="section-label__stick"></span>
-                <span>19类产品线</span>
+            <!-- 原型一：产品线折叠条 -->
+            <section class="product-section" id="productSection" aria-label="产品线">
+              <div class="product-bar" id="productBar">
+                <div class="product-bar__current">
+                  <button type="button" class="chip chip--current is-active" id="currentLineChip" data-bl="meeting_exhibition" aria-pressed="true">会议会展</button>
+                  <span class="product-bar__cat" id="currentLineCat">房建项目</span>
+                </div>
+                <button type="button" class="product-toggle" id="toggleProductPanel" aria-expanded="false" aria-controls="productPanel">
+                  <span id="productToggleText">全部产品线 (19)</span>
+                  <span class="product-toggle__caret" aria-hidden="true">▾</span>
+                </button>
               </div>
-              <div class="chips" id="productChips"></div>
+              <div class="product-panel" id="productPanel" role="region" aria-label="全部产品线" hidden></div>
             </section>
 
-            <section class="library-section" aria-labelledby="libraryLabel">
-              <div class="section-label" id="libraryLabel">
-                <span class="section-label__stick"></span>
-                <span>六大数据库</span>
-              </div>
+            <!-- 六库页签（无标题） -->
+            <section class="library-section" id="librarySection" aria-label="数据库">
               <div class="library-tabs" id="libraryTabs" role="tablist" aria-label="六库页签"></div>
               <div class="library-actions">
-                <button type="button" class="btn btn--primary btn--query" id="fieldQueryBtn">
-                  <svg class="btn-query__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.6 5.2V13l-2.8 1V8.2Z"></path></svg>
-                  查询<span class="btn-query__badge" id="queryConditionBadge" hidden>0</span>
-                </button>
                 <div class="edit-menu" id="editMenuWrap" hidden>
                   <button type="button" class="btn btn--plain" id="editToggleBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="maintainerActions">编辑<span class="edit-menu__caret" aria-hidden="true"></span></button>
                   <div class="edit-menu__panel" id="maintainerActions" role="menu" hidden>
@@ -128,15 +135,54 @@
                     <button type="button" class="edit-menu__item" id="batchDeleteBtn" role="menuitem">批量删除</button>
                   </div>
                 </div>
+                <button type="button" class="ai-entry-btn" id="aiEntryBtn">
+                  <span class="ai-entry-btn__icon" aria-hidden="true">✦</span>
+                  <span id="aiEntryText">AI智能问答</span>
+                </button>
               </div>
             </section>
 
-            <div class="result-toolbar" id="resultToolbar" hidden>
-              <span class="result-toolbar__label">已选条件</span>
-              <div class="condition-tags" id="conditionTags"><span class="condition-empty">暂无筛选条件</span></div>
-              <span class="result-toolbar__summary" id="toolbarSummary"></span>
-              <button type="button" class="link-btn" id="resetConditions">重置</button>
-            </div>
+            <!-- 固定可折叠查询区（v1.5 M10） -->
+            <section class="query-bar" id="queryBar" aria-label="查询区">
+              <div class="query-bar__row">
+                <span class="query-bar__label">全库搜索：</span>
+                <div class="query-search" id="querySearch">
+                  <input id="globalSearch" type="text" autocomplete="off" placeholder="输入关键词，搜索当前库所有可检索字段" aria-label="全库搜索">
+                  <button type="button" class="query-search__clear" id="clearKeyword" aria-label="清空关键词" hidden>×</button>
+                </div>
+                <label class="query-exact-check" title="精确搜索：仅返回字段值与输入完全相等的记录">
+                  <input type="checkbox" id="exactToggle">
+                  <span class="query-exact-check__box" aria-hidden="true"></span>
+                  <span class="query-exact-check__text">精确搜索</span>
+                </label>
+                <div class="query-panel__actions" id="queryActions">
+                  <span class="query-panel__hint" id="queryError"></span>
+                  <button type="button" class="btn btn--plain btn--with-icon" id="panelReset">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54"></path><path d="M13 3.2v3.1h-3.1"></path></svg>
+                    <span>重置</span>
+                  </button>
+                  <button type="button" class="btn btn--primary btn--with-icon" id="panelSearch">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"></circle><path d="m10.5 10.5 3.2 3.2"></path></svg>
+                    <span>查询</span>
+                  </button>
+                </div>
+              </div>
+              <div class="query-panel" id="queryPanel" hidden>
+                <div class="query-panel__conditions">
+                  <span class="query-panel__label">已选条件：</span>
+                  <div class="condition-tags" id="conditionTags"><span class="condition-empty">暂无筛选条件</span></div>
+                </div>
+                <div class="query-fields-wrap" id="queryFieldsWrap">
+                  <div class="field-grid field-grid--query" id="queryFields"></div>
+                </div>
+              </div>
+              <div class="query-collapse-wrap">
+                <button type="button" class="query-collapse" id="queryExpand" aria-expanded="false" aria-controls="queryPanel" aria-label="展开查询条件" title="展开查询条件">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"></path></svg>
+                  <span class="query-filter-badge" id="filterBadge" hidden>0</span>
+                </button>
+              </div>
+            </section>
 
 
             <section class="result-region" id="resultRegion" aria-live="polite">
@@ -172,7 +218,7 @@
                   <div class="ai-eyebrow"><span class="ai-eyebrow__spark">✦</span>AI 问数 · 只读 · 先计划后查询</div>
                   <button type="button" class="btn btn--plain btn--sm" id="aiBackBtn">返回主工作台</button>
                 </div>
-                <h1>把问题交给蓝宝，先审计划再查数据</h1>
+                <h1>把问题交给 AI，先审计划再查数据</h1>
                 <p class="ai-hero__desc">AI 只生成结构化查询计划；你确认后才会读取白名单内的数据，结果均带来源记录。</p>
                 <div class="ai-input-panel">
                   <textarea id="aiQuestion" rows="2" placeholder="例如：数据中心产品线有哪些机电安装资源？"></textarea>
@@ -195,53 +241,15 @@
     </div>
   </div>
 
-  <!-- 蓝宝悬浮入口 -->
-  <a class="ai-mascot" id="aiMascot" draggable="false" href="#/ai-ask" title="AI问答（中建蓝宝，可拖动）" aria-label="AI问答（中建蓝宝，可拖动）">
-    <span class="ai-mascot__bubble">点击进入 AI 问答</span>
-    <img class="ai-mascot__img" src="assets/lanbao.png" width="66" height="66" draggable="false" alt="" aria-hidden="true">
-  </a>
+  <!-- 回到顶部（主工作台与 AI 页共用） -->
+  <button type="button" class="back-to-top" id="backToTop" title="回到顶部" aria-label="回到顶部">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5"></path></svg>
+  </button>
 
   <!-- 产品线简介气泡 -->
   <div class="product-tip" id="productTip" role="tooltip" hidden>
     <div class="product-tip__head"><strong id="productTipName"></strong><span>产品线简介</span></div>
     <p id="productTipText"></p>
-  </div>
-
-  <!-- ================= 查询面板（字段条件 + 全局搜索） ================= -->
-  <div class="layer-mask layer-mask--drawer" id="fieldDrawerMask" aria-hidden="true">
-    <aside class="drawer drawer--field" role="dialog" aria-modal="true" aria-labelledby="fieldDrawerTitle">
-      <div class="drawer-head drawer-head--query">
-        <div class="drawer-head__title">
-          <span id="fieldDrawerTitle">查询</span>
-        </div>
-        <button type="button" class="icon-close" id="fieldDrawerClose" aria-label="关闭">×</button>
-      </div>
-      <div class="drawer-body drawer-body--query">
-        <div class="query-current">
-          <div class="query-current__row">
-            <span class="query-current__label">当前条件：</span>
-            <div class="query-current__chips" id="drawerCurrent"></div>
-          </div>
-        </div>
-        <div class="query-global">
-          <label class="query-global__label" for="drawerQuickInput">全局搜索：</label>
-          <div class="query-global__control">
-            <input id="drawerQuickInput" type="text" autocomplete="off" placeholder="请输入关键字">
-            <button type="button" class="drawer-quick__clear" id="drawerQuickClear" aria-label="清空全局搜索" hidden>×</button>
-            <label class="check check--compact" title="精确查询：字段值与输入完全相等">
-              <input type="checkbox" id="drawerExact"> 精确查询
-            </label>
-          </div>
-        </div>
-        <div class="field-grid" id="drawerFields"></div>
-      </div>
-      <div class="drawer-foot drawer-foot--query">
-        <div class="drawer-foot__actions">
-          <button type="button" class="btn btn--plain" id="drawerReset">重置</button>
-          <button type="button" class="btn btn--primary" id="drawerSearch">查询</button>
-        </div>
-      </div>
-    </aside>
   </div>
 
   <!-- ================= 详情抽屉 ================= -->
@@ -330,15 +338,15 @@
         <div class="help-grid">
           <section>
             <h4>1 · 结构化查询</h4>
-            <p>进入页面默认选中「会议会展」与「资源库」，列表直接展示全部记录；点击六库页签右侧「查询」打开条件面板，输入关键词「会展」后查询。悬停 19 个页签可查看产品线简介。</p>
+            <p>进入页面默认选中「会议会展」与「资源库」，列表直接展示全部记录；在顶部查询区的「全库搜索」框输入关键词回车或点搜索，或点「展开筛选」填写字段条件后查询。查询提交后查询区自动收起；悬停产品线可查看简介。</p>
           </section>
           <section>
-            <h4>2 · 精确查询</h4>
-            <p>在「查询」面板的全局搜索旁勾选「精确查询」：不勾选时为四级模糊匹配（完全相等 &gt; 前缀 &gt; 连续子串 &gt; 任意单字），结果按匹配度降序；勾选后仅返回完全相等记录。</p>
+            <h4>2 · 精确搜索</h4>
+            <p>点查询区搜索框内的「精确」开关：关闭时为四级模糊匹配（完全相等 &gt; 前缀 &gt; 连续子串 &gt; 任意单字），结果按匹配度降序；开启后仅返回完全相等记录。</p>
           </section>
           <section>
             <h4>3 · 维护能力</h4>
-            <p>维护动作受角色控制；当前演示以查询用户身份进入，六库页签右侧仅显示「查询」。维护流程保留在原型代码中，便于后续接入真实授权。</p>
+            <p>维护动作受角色控制；当前演示以查询用户身份进入，六库页签右侧不显示维护按钮。维护流程保留在原型代码中，便于后续接入真实授权。</p>
           </section>
           <section>
             <h4>4 · 数据准备状态</h4>
@@ -346,17 +354,17 @@
           </section>
           <section>
             <h4>5 · AI 问数</h4>
-            <p>点击页面右上角悬浮的「中建蓝宝」进入独立 AI 页；可体验计划确认、澄清、部分失败重试与转结构化查询。</p>
+            <p>点击面包屑带右侧的「✦ AI智能问答」进入独立 AI 页（原型二也可点击侧栏「AI智能问答」）；可体验计划确认、澄清、部分失败重试与转结构化查询。</p>
           </section>
           <section>
             <h4>6 · 表格与列设置</h4>
-            <p>表格不设内部纵向滚动，向下滚动时表头吸顶；列较多时在表格内横向滚动，底部常驻横向滚动条。点击表头序号列的网格按钮打开「列设置」，可显示/隐藏字段、拖拽排序；拖拽表头列边界可调整列宽。表头字段右侧箭头仅用于正序/倒序切换，字段筛选统一在「查询」面板完成。</p>
+            <p>表格不设内部纵向滚动，向下滚动时查询区与 24px 表头依次吸顶；列较多时在表格内横向滚动，底部常驻横向滚动条。点击表头序号列的网格按钮打开「列设置」，可显示/隐藏字段、拖拽排序；拖拽表头列边界可调整列宽。页面下滚超过 300px 后右下角出现「回到顶部」。</p>
           </section>
         </div>
-        <p class="help-note">本原型为 PRD v1.3 的交互演示，页面数据均为 Mock，不代表真实业务数据、价格或供方结论。</p>
+        <p class="help-note">本原型为 PRD v1.5 的交互演示（原型一 折叠条 / 原型二 侧栏三级菜单，URL 加 ?variant=B 切换），页面数据均为 Mock，不代表真实业务数据、价格或供方结论。</p>
         <label class="check" style="margin-top: 12px; align-items: flex-start; white-space: normal; line-height: 1.6;">
           <input type="checkbox" id="aiPermissionToggle" checked>
-          <span>演示权限：当前账号拥有 AI 问数权限。取消后隐藏「中建蓝宝」，直达 <code>#/ai-ask</code> 将被拒绝。</span>
+          <span>演示权限：当前账号拥有 AI 问数权限。取消后隐藏 AI 入口按钮与侧栏菜单项，直达 <code>#/ai-ask</code> 将被拒绝。</span>
         </label>
       </div>
       <div class="modal-foot">
