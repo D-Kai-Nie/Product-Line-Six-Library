@@ -409,6 +409,12 @@
     document.body.dataset.variant = state.variant;
     updateSidebarVariantState();
     const bl = D.getBusinessLine(state.businessLine);
+    if (dom.aiEntryBtn) {
+      const aiHost = state.variant === 'A'
+        ? document.getElementById('productBar')
+        : document.querySelector('.library-actions');
+      if (aiHost && dom.aiEntryBtn.parentElement !== aiHost) aiHost.appendChild(dom.aiEntryBtn);
+    }
     if (state.variant === 'B') {
       if (dom.productSection) dom.productSection.hidden = true;
       if (dom.lineHeader) dom.lineHeader.hidden = false;
@@ -424,12 +430,8 @@
     }
     if (dom.productSection) dom.productSection.hidden = false;
     if (dom.lineHeader) dom.lineHeader.hidden = true;
-    if (dom.currentLineChip) {
-      dom.currentLineChip.textContent = bl ? bl.name : '';
-      dom.currentLineChip.dataset.bl = bl ? bl.id : '';
-    }
-    if (dom.currentLineCat) dom.currentLineCat.textContent = bl ? bl.categoryName : '';
-    if (dom.productToggleText) dom.productToggleText.textContent = '全部产品线 (' + D.BUSINESS_LINES.length + ')';
+    if (dom.currentLineChip) dom.currentLineChip.textContent = bl ? bl.name : '';
+    if (dom.toggleProductPanel) dom.toggleProductPanel.dataset.bl = bl ? bl.id : '';
     applyProductPanelState();
     if (dom.sideTree) {
       dom.sideTree.hidden = true;

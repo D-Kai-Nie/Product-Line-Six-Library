@@ -111,13 +111,9 @@
             <!-- 原型一：产品线折叠条 -->
             <section class="product-section" id="productSection" aria-label="产品线">
               <div class="product-bar" id="productBar">
-                <div class="product-bar__current">
-                  <button type="button" class="chip chip--current is-active" id="currentLineChip" data-bl="meeting_exhibition" aria-pressed="true">会议会展</button>
-                  <span class="product-bar__cat" id="currentLineCat">房建项目</span>
-                </div>
-                <button type="button" class="product-toggle" id="toggleProductPanel" aria-expanded="false" aria-controls="productPanel">
-                  <span id="productToggleText">全部产品线 (19)</span>
-                  <span class="product-toggle__caret" aria-hidden="true">▾</span>
+                <button type="button" class="product-line-card" id="toggleProductPanel" data-bl="meeting_exhibition" aria-haspopup="true" aria-expanded="false" aria-controls="productPanel">
+                  <span class="product-line-card__name" id="currentLineChip">会议会展</span>
+                  <span class="product-line-card__caret" aria-hidden="true">▾</span>
                 </button>
               </div>
               <div class="product-panel" id="productPanel" role="region" aria-label="全部产品线" hidden></div>
