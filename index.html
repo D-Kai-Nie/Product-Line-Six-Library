@@ -140,36 +140,37 @@
 
             <!-- 固定可折叠查询区（v1.5 M10） -->
             <section class="query-bar" id="queryBar" aria-label="查询区">
-              <div class="query-bar__row">
-                <span class="query-bar__label">全库搜索：</span>
-                <div class="query-search" id="querySearch">
-                  <input id="globalSearch" type="text" autocomplete="off" placeholder="输入关键词，搜索当前库所有可检索字段" aria-label="全库搜索">
-                  <button type="button" class="query-search__clear" id="clearKeyword" aria-label="清空关键词" hidden>×</button>
-                </div>
-                <label class="query-exact-check" title="精确搜索：仅返回字段值与输入完全相等的记录">
-                  <input type="checkbox" id="exactToggle">
-                  <span class="query-exact-check__box" aria-hidden="true"></span>
-                  <span class="query-exact-check__text">精确搜索</span>
-                </label>
-                <div class="query-panel__actions" id="queryActions">
-                  <span class="query-panel__hint" id="queryError"></span>
-                  <button type="button" class="btn btn--plain btn--with-icon" id="panelReset">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54"></path><path d="M13 3.2v3.1h-3.1"></path></svg>
-                    <span>重置</span>
-                  </button>
-                  <button type="button" class="btn btn--primary btn--with-icon" id="panelSearch">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"></circle><path d="m10.5 10.5 3.2 3.2"></path></svg>
-                    <span>查询</span>
-                  </button>
-                </div>
-              </div>
-              <div class="query-panel" id="queryPanel" hidden>
-                <div class="query-panel__conditions">
-                  <span class="query-panel__label">已选条件：</span>
-                  <div class="condition-tags" id="conditionTags"><span class="condition-empty">暂无筛选条件</span></div>
-                </div>
+              <div class="query-panel" id="queryPanel">
                 <div class="query-fields-wrap" id="queryFieldsWrap">
+                  <div class="field-item field-item--stacked query-search-field" id="querySearchField">
+                    <label for="globalSearch">搜索</label>
+                    <div class="field-item__control">
+                      <div class="query-search" id="querySearch">
+                        <input id="globalSearch" type="text" autocomplete="off" placeholder="输入关键词" aria-label="搜索">
+                        <button type="button" class="query-search__clear" id="clearKeyword" aria-label="清空关键词" hidden>×</button>
+                      </div>
+                      <label class="query-exact-check" id="queryExactCheck" title="精确搜索：仅返回字段值与输入完全相等的记录">
+                        <input type="checkbox" id="exactToggle">
+                        <span class="query-exact-check__box" aria-hidden="true"></span>
+                        <span class="query-exact-check__text">精确搜索</span>
+                      </label>
+                    </div>
+                  </div>
                   <div class="field-grid field-grid--query" id="queryFields"></div>
+                  <div class="query-panel__conditions" id="queryConditions" hidden>
+                    <div class="condition-tags" id="conditionTags"><span class="condition-empty">暂无筛选条件</span></div>
+                  </div>
+                  <div class="query-panel__actions" id="queryActions">
+                    <span class="query-panel__hint" id="queryError"></span>
+                    <button type="button" class="btn btn--plain btn--with-icon" id="panelReset">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54"></path><path d="M13 3.2v3.1h-3.1"></path></svg>
+                      <span>重置</span>
+                    </button>
+                    <button type="button" class="btn btn--primary btn--with-icon" id="panelSearch">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"></circle><path d="m10.5 10.5 3.2 3.2"></path></svg>
+                      <span>查询</span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="query-collapse-wrap">
@@ -334,7 +335,7 @@
         <div class="help-grid">
           <section>
             <h4>1 · 结构化查询</h4>
-            <p>进入页面默认选中「会议会展」与「资源库」，列表直接展示全部记录；在顶部查询区的「全库搜索」框输入关键词回车或点搜索，或点「展开筛选」填写字段条件后查询。查询提交后查询区自动收起；悬停产品线可查看简介。</p>
+            <p>进入页面默认选中「会议会展」与「资源库」，列表直接展示全部记录；在顶部查询区的「搜索」框输入关键词回车或点搜索，或点「展开筛选」填写字段条件后查询。查询提交后查询区自动收起；悬停产品线可查看简介。</p>
           </section>
           <section>
             <h4>2 · 精确搜索</h4>
@@ -391,6 +392,7 @@
   <div id="printRoot"></div>
 
   <script src="js/data.js"></script>
+  <script src="js/data-lines.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/app.js"></script>
   <script src="js/ai.js"></script>

@@ -197,6 +197,11 @@
         if (def.type === 'boolean') {
           return String(raw) === String(filter.value);
         }
+        if ((def.type === 'integer' || def.type === 'decimal') && raw != null && raw !== '' && filter.value != null && filter.value !== '') {
+          const left = Number(raw);
+          const right = Number(filter.value);
+          if (isFinite(left) && isFinite(right)) return left === right;
+        }
         return normalize(raw) === normalize(filter.value);
       }
       if (op === 'between' || op === 'gte' || op === 'lte') {
@@ -327,7 +332,8 @@
       return name + '包含：' + filter.value;
     }
     if (filter.op === 'equals') {
-      return name + '：' + (filter.value === 'true' ? '是' : filter.value === 'false' ? '否' : filter.value);
+      const isBool = def && def.type === 'boolean';
+      return name + '：' + (filter.value === 'true' ? '是' : filter.value === 'false' ? '否' : filter.value) + (!isBool && unit ? ' ' + unit : '');
     }
     if (filter.op === 'between') {
       const min = filter.value && filter.value[0] ? filter.value[0] : '不限';

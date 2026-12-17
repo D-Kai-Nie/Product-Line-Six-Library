@@ -1024,12 +1024,6 @@ body[data-role="query_user"] .maintainer-only {
   white-space: nowrap;
 }
 
-.side-group__count {
-  flex: 0 0 auto;
-  color: #bfbfbf;
-  font-size: 11.5px;
-}
-
 .side-group__caret {
   flex: 0 0 auto;
   width: 6px;
@@ -2322,4 +2316,354 @@ body.has-condition-bar .table-head-sticky {
 
 .product-line-card.is-open .product-line-card__caret {
   transform: rotate(180deg);
+}
+
+/* =========================================================
+   v2.2：搜索条件融入查询字段矩阵（3 列）+ 末两字段单输入框
+   ========================================================= */
+
+.query-bar__row {
+  gap: 10px;
+}
+
+.query-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.query-search-field > label {
+  flex: 0 0 106px;
+  width: 106px;
+  padding: 0;
+  color: #606266;
+  font-size: 12.5px;
+  line-height: 32px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.query-search-field > label::after {
+  content: "：";
+}
+
+.query-search-field .field-item__control {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.query-search-field .query-search {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px 0 10px;
+  border-color: #d9d9d9;
+  border-radius: 2px;
+}
+
+.query-bar__row > .query-search-field {
+  flex: 0 0 calc((100% - 48px) / 3);
+}
+
+.query-bar.is-expanded .query-bar__row {
+  display: none !important;
+}
+
+.query-panel__conditions {
+  align-items: center;
+}
+
+.query-panel__conditions .query-exact-check {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 2px 0 0;
+  font-size: 12.5px;
+}
+
+.query-fields-wrap {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.query-fields-wrap .query-search-field {
+  grid-column: auto;
+}
+
+/* =========================================================
+   v2.3：收起态保留查询矩阵第一行，展开仅自然展开其余行
+   ========================================================= */
+
+.query-panel {
+  display: block;
+  max-height: none;
+  overflow: visible;
+}
+
+.query-bar:not(.is-expanded) #queryFields .field-item:nth-child(n + 3) {
+  display: none !important;
+}
+
+.query-bar:not(.is-expanded) .query-fields-wrap {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.query-bar__row {
+  display: none !important;
+}
+
+/* =========================================================
+   v2.4：移除已选条件行上移；精确搜索缩小并固定于搜索框后
+   ========================================================= */
+
+.query-search-field .field-item__control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.query-search-field .query-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.query-search-field .query-exact-check {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0;
+  gap: 4px;
+  font-size: 8.5px;
+}
+
+.query-search-field .query-exact-check__box {
+  width: 14px;
+  height: 14px;
+}
+
+.query-search-field .query-exact-check__box::after {
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border-right-width: 1.6px;
+  border-bottom-width: 1.6px;
+}
+
+.query-panel__conditions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 0;
+}
+
+.query-panel__conditions[hidden] {
+  display: none !important;
+}
+
+.query-panel__conditions .condition-tags {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* =========================================================
+   v2.5：精确搜索字号调整为原 80%，与搜索框底部对齐
+   ========================================================= */
+
+.query-search-field .field-item__control {
+  align-items: flex-end;
+}
+
+.query-search-field .query-exact-check {
+  align-self: flex-end;
+  height: 14px;
+  line-height: 14px;
+  padding: 0;
+  gap: 4px;
+  font-size: 10px;
+}
+
+/* =========================================================
+   v2.6：分页每页条数下拉（10/20/30/50/100，参照《列表分页.png》）
+   ========================================================= */
+
+/* 吸底分页层级需高于横向滚动条（z-index:35），避免向上弹出的条数菜单被滚动条遮挡 */
+.pager.is-sticky {
+  z-index: 40;
+}
+
+.pager__pages {
+  gap: 4px;
+}
+
+.pager__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #595959;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pager__btn:hover:not(:disabled) {
+  border-color: #1890ff;
+  background: #fff;
+  color: #1890ff;
+}
+
+.pager__btn.is-active {
+  border-color: #1890ff;
+  background: #fff;
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.pager__btn:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #bfbfbf;
+}
+
+.pager__btn--nav {
+  padding: 0;
+  color: #8c8c8c;
+}
+
+.pager__btn--nav svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pager__btn--nav:disabled {
+  color: #d9d9d9;
+}
+
+.pager__jump {
+  color: #595959;
+  font-size: 13px;
+}
+
+.pager__jump input {
+  background: #fff;
+  color: #595959;
+}
+
+.pager__size {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #595959;
+  font-size: 13.5px;
+}
+
+.pager__size-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #666666;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 28px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pager__size-trigger:hover {
+  color: #1890ff;
+}
+
+.pager__size-trigger:focus-visible {
+  outline: 1px solid #1890ff;
+  outline-offset: 1px;
+}
+
+.pager__size-caret {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: #8c8c8c;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+}
+
+.pager__size.is-open .pager__size-caret {
+  transform: rotate(180deg);
+}
+
+.pager__size-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 90;
+  min-width: 112px;
+  padding: 4px 0;
+  border: 1px solid #f0f0f0;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.14);
+}
+
+.pager__size-menu[hidden] {
+  display: none !important;
+}
+
+.pager__size-option {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: #666666;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 34px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pager__size-option:hover {
+  background: #f5faff;
+  color: #1890ff;
+}
+
+.pager__size-option.is-selected {
+  background: #e6f7ff;
+  color: #666666;
+  font-weight: 600;
+}
+
+.pager__size-option:focus-visible {
+  outline: none;
+  background: #f5faff;
 }

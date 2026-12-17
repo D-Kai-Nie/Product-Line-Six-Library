@@ -9,6 +9,7 @@
   const U = window.ZLT.utils;
   const $ = U.$;
   const $$ = U.$$;
+  const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 
   const state = {
     route: 'supply',
@@ -88,7 +89,7 @@
       const saved = JSON.parse(sessionStorage.getItem('zlt.sidebarTree') || 'null');
       if (saved) {
         state.sidebarTreeOpen = saved.open !== false;
-        if (saved.group === 'building' || saved.group === 'infrastructure' || saved.group === null) {
+        if (saved.group === null || D.BUSINESS_LINE_CATEGORIES.some(function (cat) { return cat.key === saved.group; })) {
           state.sidebarExpandedGroup = saved.group;
         }
       }
@@ -195,7 +196,7 @@
       'lineHeader', 'lineHeaderName', 'lineHeaderCat', 'lineIntroBtn',
       'queryBar', 'queryContext', 'querySearch', 'globalSearch', 'clearKeyword', 'exactToggle', 'searchBtn',
       'querySummary', 'queryReset', 'queryExpand', 'filterBadge', 'queryPanel',
-      'queryFieldsWrap', 'queryActions', 'conditionTags', 'queryFields', 'queryError', 'panelReset', 'panelSearch', 'panelCollapse',
+      'querySearchField', 'queryExactCheck', 'queryFieldsWrap', 'queryActions', 'conditionTags', 'queryFields', 'queryError', 'panelReset', 'panelSearch', 'panelCollapse',
       'columnPanel', 'columnReset', 'columnAvailCount', 'columnShowCount',
       'columnAvailList', 'columnShowList',
       'matchHint', 'tableWrap', 'tableHeadSticky', 'dataTableHead', 'tableHeadCols', 'tableBodyCols', 'tableBodyScroll',
@@ -461,7 +462,6 @@
       html += '<div class="side-group' + (expanded ? ' is-open' : '') + '" data-group="' + cat.key + '">' +
         '<button type="button" class="side-group__btn" data-group-toggle="' + cat.key + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
         '<span class="side-group__label">' + U.escapeHtml(cat.label) + '</span>' +
-        '<span class="side-group__count">' + cat.count + '</span>' +
         '<span class="side-group__caret" aria-hidden="true"></span></button>' +
         '<div class="side-group__items"' + (expanded ? '' : ' hidden') + '>';
       D.getBusinessLinesByCategory(cat.key).forEach(function (bl) {
@@ -878,6 +878,8 @@
         '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
     });
     dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
+    const conditionRow = dom.conditionTags.closest('.query-panel__conditions');
+    if (conditionRow) conditionRow.hidden = parts.length === 0;
     const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
     if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
     if (dom.filterBadge) {
@@ -1512,20 +1514,29 @@
     }).join('');
     const startRow = (state.page - 1) * state.pageSize + 1;
     const endRow = Math.min(state.page * state.pageSize, state.total);
+    const sizeOptions = PAGE_SIZE_OPTIONS.map(function (size) {
+      const selected = state.pageSize === size;
+      return '<button type="button" role="option" class="pager__size-option' + (selected ? ' is-selected' : '') +
+        '" data-size="' + size + '" aria-selected="' + (selected ? 'true' : 'false') + '">' + size + ' 条/页</button>';
+    }).join('');
     dom.pager.innerHTML =
       '<div class="pager__total">显示 <strong>' + startRow + '-' + endRow + '</strong> 共 <strong>' + state.total + '</strong> 条</div>' +
       '<div class="pager__controls">' +
-      '<select class="pager__size" id="pageSizeSelect" aria-label="每页条数">' +
-      [20, 50, 100].map(function (size) {
-        return '<option value="' + size + '"' + (state.pageSize === size ? ' selected' : '') + '>' + size + ' 条/页</option>';
-      }).join('') +
-      '</select>' +
       '<div class="pager__pages">' +
-      '<button type="button" class="pager__btn" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>‹</button>' +
+      '<button type="button" class="pager__btn pager__btn--nav" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') +
+      ' aria-label="上一页"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3.5-4.5 4.5L10 12.5"></path></svg></button>' +
       pageButtons +
-      '<button type="button" class="pager__btn" data-page="' + (state.page + 1) + '"' + (state.page >= totalPages ? ' disabled' : '') + '>›</button>' +
+      '<button type="button" class="pager__btn pager__btn--nav" data-page="' + (state.page + 1) + '"' + (state.page >= totalPages ? ' disabled' : '') +
+      ' aria-label="下一页"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"></path></svg></button>' +
       '</div>' +
       '<span class="pager__jump">跳至<input type="number" id="pageJump" min="1" max="' + totalPages + '" value="' + state.page + '" aria-label="跳转页码">页</span>' +
+      '<div class="pager__size" id="pageSizeControl">' +
+      '<button type="button" class="pager__size-trigger" id="pageSizeTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="pageSizeMenu" aria-label="每页条数，当前 ' + state.pageSize + ' 条/页">' +
+      '<span>' + state.pageSize + ' 条/页</span>' +
+      '<svg class="pager__size-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"></path></svg>' +
+      '</button>' +
+      '<div class="pager__size-menu" id="pageSizeMenu" role="listbox" aria-label="每页条数" hidden>' + sizeOptions + '</div>' +
+      '</div>' +
       '</div>';
     dom.pager.hidden = false;
     const sticky = totalPages > 1;
@@ -1550,6 +1561,31 @@
     return pages;
   }
 
+  function openPagerSizeMenu(wrap) {
+    if (!wrap) return;
+    const trigger = wrap.querySelector('#pageSizeTrigger');
+    const menu = wrap.querySelector('.pager__size-menu');
+    if (!trigger || !menu) return;
+    wrap.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    const selected = menu.querySelector('.pager__size-option.is-selected');
+    const first = selected || menu.querySelector('.pager__size-option');
+    if (first) first.focus();
+  }
+
+  function closePagerSizeMenu(returnFocus) {
+    if (!dom.pager) return;
+    const wrap = dom.pager.querySelector('.pager__size.is-open');
+    if (!wrap) return;
+    wrap.classList.remove('is-open');
+    const trigger = wrap.querySelector('#pageSizeTrigger');
+    const menu = wrap.querySelector('.pager__size-menu');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (menu) menu.hidden = true;
+    if (returnFocus && trigger) trigger.focus();
+  }
+
   function changePage(page) {
     if (!state.lastQuery || state.resultStatus !== 'success') return;
     const next = U.clamp(Number(page) || 1, 1, state.totalPages);
@@ -1560,7 +1596,8 @@
 
   function setPageSize(size) {
     if (!state.lastQuery) return;
-    state.pageSize = Number(size) || 20;
+    const next = Number(size);
+    state.pageSize = PAGE_SIZE_OPTIONS.indexOf(next) > -1 ? next : 20;
     state.page = 1;
     rerunCurrent();
   }
@@ -1594,15 +1631,8 @@
 
   function applyQueryPanelState() {
     const expanded = !state.queryBarCollapsed;
-    if (dom.queryPanel) dom.queryPanel.hidden = !expanded;
-    if (dom.queryActions) {
-      const row = dom.queryBar ? dom.queryBar.querySelector('.query-bar__row') : null;
-      if (expanded && dom.queryFieldsWrap) {
-        if (dom.queryActions.parentElement !== dom.queryFieldsWrap) dom.queryFieldsWrap.appendChild(dom.queryActions);
-      } else if (row && dom.queryActions.parentElement !== row) {
-        row.appendChild(dom.queryActions);
-      }
-    }
+    if (dom.queryBar) dom.queryBar.classList.toggle('is-expanded', expanded);
+    if (dom.queryPanel) dom.queryPanel.hidden = false;
     if (dom.queryExpand) {
       dom.queryExpand.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       dom.queryExpand.classList.toggle('is-open', expanded);
@@ -1660,6 +1690,8 @@
         '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
     });
     dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
+    const conditionRow = dom.conditionTags.closest('.query-panel__conditions');
+    if (conditionRow) conditionRow.hidden = parts.length === 0;
     const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
     if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
     if (dom.filterBadge) {
@@ -1693,6 +1725,12 @@
   }
 
   function renderQueryControl(field, filter) {
+    if (field.singleInput) {
+      const value = filter && filter.op === 'equals' ? filter.value : '';
+      const isDate = field.type === 'date';
+      const placeholder = field.placeholder || ('请输入' + field.name);
+      return '<input class="form-input" type="' + (isDate ? 'date' : 'text') + '" data-query="single" placeholder="' + U.escapeHtml(placeholder) + '" value="' + U.escapeHtml(value) + '">';
+    }
     if (field.queryMode === 'enum') {
       const selected = filter && Array.isArray(filter.value) ? filter.value : [];
       const options = (field.options || []).map(function (option) {
@@ -1760,6 +1798,17 @@
       const code = item.dataset.code;
       const field = currentSchema().find(function (f) { return f.code === code; });
       if (!field) return;
+      if (field.singleInput) {
+        const input = item.querySelector('[data-query="single"]');
+        const value = input ? input.value.trim() : '';
+        if (!value) return;
+        if (field.type !== 'date' && !isFinite(Number(value))) {
+          error = '「' + field.name + '」不是有效数字';
+          return;
+        }
+        filters.push({ fieldCode: code, op: 'equals', value: value });
+        return;
+      }
       if (field.queryMode === 'enum') {
         const values = $$('.mselect input[type="checkbox"]:checked', item).map(function (input) { return input.value; });
         if (values.length) filters.push({ fieldCode: code, op: 'in', value: values });
@@ -2723,7 +2772,7 @@
       attachments: []
     };
     const fieldsList = [];
-    if (dataset.schema === 'resource') {
+    if (state.library === 'resource' || dataset.schema === 'resource') {
       fieldsList.push({
         unitLevel2: '华东公司', unitLevel3: '安装分公司', projectName: '导入数据中心-A（演示）', province: '江苏省',
         cityDistrict: '南京市', resourceScarcity: '合格供方', resourceCategory: '机电安装类',
@@ -3402,15 +3451,65 @@
     });
 
     dom.pager.addEventListener('click', function (event) {
+      const sizeTrigger = event.target.closest('#pageSizeTrigger');
+      if (sizeTrigger) {
+        const wrap = sizeTrigger.closest('.pager__size');
+        const wasOpen = wrap && wrap.classList.contains('is-open');
+        closePagerSizeMenu();
+        if (!wasOpen && wrap) openPagerSizeMenu(wrap);
+        return;
+      }
+      const sizeOption = event.target.closest('.pager__size-option');
+      if (sizeOption) {
+        const wrap = sizeOption.closest('.pager__size');
+        if (wrap) {
+          wrap.classList.remove('is-open');
+          const trigger = wrap.querySelector('#pageSizeTrigger');
+          const menu = wrap.querySelector('.pager__size-menu');
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+          if (menu) menu.hidden = true;
+        }
+        setPageSize(sizeOption.dataset.size);
+        return;
+      }
       const pageBtn = event.target.closest('[data-page]');
       if (pageBtn && !pageBtn.disabled) changePage(pageBtn.dataset.page);
-    });
-    dom.pager.addEventListener('change', function (event) {
-      if (event.target.id === 'pageSizeSelect') setPageSize(event.target.value);
     });
     dom.pager.addEventListener('keydown', function (event) {
       if (event.target.id === 'pageJump' && event.key === 'Enter') {
         changePage(event.target.value);
+        return;
+      }
+      const trigger = event.target.closest('#pageSizeTrigger');
+      if (trigger && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        openPagerSizeMenu(trigger.closest('.pager__size'));
+        return;
+      }
+      const option = event.target.closest('.pager__size-option');
+      if (option) {
+        const menu = option.closest('.pager__size-menu');
+        const options = Array.prototype.slice.call(menu.querySelectorAll('.pager__size-option'));
+        const index = options.indexOf(option);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const nextIndex = (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+          options[nextIndex].focus();
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          options[event.key === 'Home' ? 0 : options.length - 1].focus();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closePagerSizeMenu(true);
+        }
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.pager__size')) closePagerSizeMenu();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && dom.pager && dom.pager.querySelector('.pager__size.is-open')) {
+        closePagerSizeMenu(true);
       }
     });
   }

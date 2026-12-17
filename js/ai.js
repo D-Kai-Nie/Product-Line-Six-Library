@@ -272,14 +272,24 @@
     return chosen.map(function (item) { return item.word; });
   }
 
+  function hasOption(field, value) {
+    return !!(field && (field.options || []).some(function (option) { return option.value === value; }));
+  }
+
   function buildFilters(businessLineId, libraryType, question, keyword) {
     const schema = D.getSchema(businessLineId, libraryType);
     const filters = [];
-    if (libraryType === 'resource' && keyword.indexOf('机电') > -1 && schema.some(function (f) { return f.code === 'resourceCategory'; })) {
-      filters.push({ fieldCode: 'resourceCategory', op: 'in', value: ['机电安装类'] });
+    if (libraryType === 'resource' && keyword.indexOf('机电') > -1) {
+      const categoryField = schema.find(function (f) { return f.code === 'resourceCategory'; });
+      if (hasOption(categoryField, '机电安装类')) {
+        filters.push({ fieldCode: 'resourceCategory', op: 'in', value: ['机电安装类'] });
+      }
     }
-    if (libraryType === 'knowledge' && question.indexOf('技术方案') > -1 && schema.some(function (f) { return f.code === 'knowledgeType'; })) {
-      filters.push({ fieldCode: 'knowledgeType', op: 'in', value: ['技术方案'] });
+    if (libraryType === 'knowledge' && question.indexOf('技术方案') > -1) {
+      const typeField = schema.find(function (f) { return f.code === 'knowledgeType'; });
+      if (hasOption(typeField, '技术方案')) {
+        filters.push({ fieldCode: 'knowledgeType', op: 'in', value: ['技术方案'] });
+      }
     }
     return filters;
   }
