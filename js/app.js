@@ -23,7 +23,7 @@
     viewMode: 'browse',
     queryBarCollapsed: true,
     productBarExpanded: false,
-    sidebarTreeOpen: true,
+    sidebarTreeOpen: false,
     sidebarExpandedGroup: 'building',
     columnPrefs: {},
     columnPanelOpen: false,
@@ -91,7 +91,8 @@
       state.productBarExpanded = sessionStorage.getItem('zlt.productBar.expanded') === '1';
       const saved = JSON.parse(sessionStorage.getItem('zlt.sidebarTree') || 'null');
       if (saved) {
-        state.sidebarTreeOpen = saved.open !== false;
+        // 方案二左侧产品线菜单默认折叠收起，仅恢复分组状态
+        state.sidebarTreeOpen = false;
         if (saved.group === null || D.BUSINESS_LINE_CATEGORIES.some(function (cat) { return cat.key === saved.group; })) {
           state.sidebarExpandedGroup = saved.group;
         }
@@ -127,7 +128,7 @@
       const bl = D.getBusinessLine(state.businessLine);
       if (bl) {
         state.sidebarExpandedGroup = bl.category;
-        state.sidebarTreeOpen = true;
+        state.sidebarTreeOpen = false;
         persistSidebarTree();
         persistLastLine(state.businessLine);
       }
@@ -244,7 +245,6 @@
       lineSwitched = state.businessLine !== r.line;
       state.businessLine = r.line;
       state.sidebarExpandedGroup = bl.category;
-      state.sidebarTreeOpen = true;
       persistSidebarTree();
       persistLastLine(r.line);
       if (lineSwitched) resetContextState();
