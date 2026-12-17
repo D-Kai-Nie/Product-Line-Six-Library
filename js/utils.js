@@ -334,7 +334,7 @@
 
   function filterLabel(filter, schema) {
     const def = schema.find(function (field) { return field.code === filter.fieldCode; });
-    const name = def ? def.name : filter.fieldCode;
+    const name = def ? (def.queryLabel || def.name) : filter.fieldCode;
     const unit = def && def.unit ? def.unit : '';
     if (filter.op === 'in') {
       const list = Array.isArray(filter.value) ? filter.value : [filter.value];

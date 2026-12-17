@@ -1319,7 +1319,7 @@ body.sidebar-collapsed .side-menu button.side-menu__parent {
 }
 
 .library-tabs {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -2666,4 +2666,54 @@ body.has-condition-bar .table-head-sticky {
 .pager__size-option:focus-visible {
   outline: none;
   background: #f5faff;
+}
+
+/* ---------------- 价格库「分包 / 物资」双页签 ---------------- */
+.price-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  /* 与六库按钮间距（8px）的两倍：父级 gap 12px + 此处 4px = 16px */
+  margin-left: 4px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid #cbd7e3;
+  border-radius: 4px;
+  background: #f4f8fc;
+}
+
+.price-subtabs[hidden] {
+  display: none;
+}
+
+.price-subtab {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #5b6f82;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.price-subtab:hover {
+  color: var(--blue-deep);
+}
+
+.price-subtab.is-active {
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 142, 224, 0.25);
+}
+
+.price-subtab:focus-visible {
+  outline: 2px solid rgba(0, 142, 224, 0.35);
+  outline-offset: 1px;
 }

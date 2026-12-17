@@ -19,6 +19,7 @@
     role: 'query_user',
     businessLine: 'meeting_exhibition',
     library: 'resource',
+    priceTab: 'SUBCONTRACT',
     viewMode: 'browse',
     queryBarCollapsed: true,
     productBarExpanded: false,
@@ -191,7 +192,7 @@
   function cacheDom() {
     const ids = [
       'viewSupply', 'viewAi', 'breadcrumb', 'breadcrumbPath', 'aiEntryBtn', 'aiEntryText', 'productTip',
-      'transferBanner', 'transferText', 'clearTransfer', 'libraryTabs', 'maintainerActions',
+      'transferBanner', 'transferText', 'clearTransfer', 'libraryTabs', 'priceSubtabs', 'maintainerActions',
       'editMenuWrap', 'editToggleBtn', 'newRecordBtn', 'importBtn', 'batchDeleteBtn',
       'sideZltBtn', 'sideZltBBtn', 'sideTree', 'sideCollapseBtn',
       'productSection', 'currentLineChip', 'currentLineCat', 'toggleProductPanel', 'productToggleText', 'productPanel',
@@ -497,6 +498,54 @@
         '" role="tab" aria-selected="' + (state.library === lib.id ? 'true' : 'false') +
         '" data-lib="' + U.escapeHtml(lib.id) + '">' + U.escapeHtml(lib.name) + '</button>';
     }).join('');
+    renderPriceSubtabs();
+  }
+
+  function priceTabsConfig() {
+    if (state.library !== 'price') return null;
+    const key = state.businessLine + '.price';
+    return D.PRICE_TABS && D.PRICE_TABS[key] ? D.PRICE_TABS[key] : null;
+  }
+
+  function isSpecialPriceTab() {
+    if (state.library !== 'price') return false;
+    const dataset = currentDataset();
+    const cfg = priceTabsConfig();
+    if (!dataset || !cfg || !cfg.schemaKeys) return false;
+    return cfg.schemaKeys.SUBCONTRACT === dataset.schema || cfg.schemaKeys.MATERIAL === dataset.schema;
+  }
+
+  function renderPriceSubtabs() {
+    if (!dom.priceSubtabs) return;
+    const cfg = priceTabsConfig();
+    if (!cfg) {
+      dom.priceSubtabs.hidden = true;
+      dom.priceSubtabs.innerHTML = '';
+      return;
+    }
+    dom.priceSubtabs.hidden = false;
+    dom.priceSubtabs.innerHTML = cfg.tabs.map(function (tab) {
+      const active = state.priceTab === tab.id;
+      return '<button type="button" class="price-subtab' + (active ? ' is-active' : '') +
+        '" role="tab" aria-selected="' + (active ? 'true' : 'false') +
+        '" data-price-tab="' + U.escapeHtml(tab.id) + '">' + U.escapeHtml(tab.label) + '</button>';
+    }).join('');
+  }
+
+  function switchPriceTab(tabId) {
+    if (!tabId || state.priceTab === tabId) return;
+    const cfg = priceTabsConfig();
+    if (!cfg || !cfg.tabs.some(function (tab) { return tab.id === tabId; })) return;
+    state.priceTab = tabId;
+    if (D.applyPriceTab) D.applyPriceTab(state.businessLine, tabId);
+    resetContextState(false, true);
+    renderLibraryTabs();
+    renderDatasetStrip();
+    renderConditions();
+    renderResultHead();
+    renderResults();
+    closeAllLayers();
+    loadBrowseList();
   }
 
   function renderMaintainerActions() {
@@ -656,9 +705,11 @@
     loadBrowseList();
   }
 
-  function resetContextState(deferProductClose) {
+  function resetContextState(deferProductClose, keepPriceTab) {
     closeColumnPanel();
     if (!deferProductClose) closeProductPanel();
+    if (!keepPriceTab) state.priceTab = 'SUBCONTRACT';
+    if (D.applyPriceTab && state.businessLine) D.applyPriceTab(state.businessLine, state.priceTab);
     resetTableScroll();
     cancelKeywordFilterLive();
     keywordComposing = false;
@@ -1021,6 +1072,8 @@
     const schema = currentSchema();
     const list = [];
     schema.forEach(function (field) {
+      // 查询专用字段不进入表格列设置
+      if (field.queryOnly) return;
       // 「已隐藏」类字段不进入可选列，避免新增无意义的空列
       if (field.maskRule === 'hidden') return;
       list.push({
@@ -1028,6 +1081,8 @@
         name: field.name,
         unit: field.unit || '',
         type: field.type,
+        maskRule: field.maskRule || 'none',
+        listPriority: field.listPriority || 'normal',
         // 原型按字段类型通用排序；字段查询统一由「查询」面板完成
         sortable: true,
         queryable: !!field.queryable,
@@ -1036,17 +1091,18 @@
         defaultVisible: !!field.listVisible
       });
     });
+    const specialPriceTab = isSpecialPriceTab();
     if (state.library === 'price') {
       list.push({
         code: '__priceStatus', name: '价格状态', type: 'status', unit: '',
         sortable: false, queryable: false, keywordSearchable: false,
-        defaultWidth: COLUMN_DEFAULT_WIDTH.__priceStatus, defaultVisible: true
+        defaultWidth: COLUMN_DEFAULT_WIDTH.__priceStatus, defaultVisible: !specialPriceTab
       });
     }
     list.push({
       code: 'updatedAt', name: '数据更新时间', type: 'datetime', unit: '',
       sortable: true, queryable: false, keywordSearchable: false,
-      defaultWidth: COLUMN_DEFAULT_WIDTH.updatedAt, defaultVisible: true
+      defaultWidth: COLUMN_DEFAULT_WIDTH.updatedAt, defaultVisible: !specialPriceTab
     });
     return list;
   }
@@ -1667,10 +1723,16 @@
       return;
     }
     const schema = currentSchema();
-    const html = schema.filter(function (field) { return field.queryable; }).map(function (field) {
+    const queryFields = schema.filter(function (field) { return field.queryable; }).slice().sort(function (a, b) {
+      const ao = a.queryOrder == null ? 9999 : a.queryOrder;
+      const bo = b.queryOrder == null ? 9999 : b.queryOrder;
+      return ao - bo;
+    });
+    const html = queryFields.map(function (field) {
       const filter = findFilter(field.code);
+      const label = field.queryLabel || field.name;
       return '<div class="field-item field-item--stacked" data-code="' + U.escapeHtml(field.code) + '">' +
-        '<label title="' + U.escapeHtml(field.name) + '">' + U.escapeHtml(field.name) + '</label>' +
+        '<label title="' + U.escapeHtml(label) + '">' + U.escapeHtml(label) + '</label>' +
         '<div class="field-item__control">' + renderQueryControl(field, filter) + '</div></div>';
     });
     dom.queryFields.innerHTML = html.join('');
@@ -1692,7 +1754,7 @@
     }
     if (field.queryMode === 'enum') {
       const selected = filter && Array.isArray(filter.value) ? filter.value : [];
-      const options = (field.options || []).map(function (option) {
+      const options = (field.queryOptions || field.options || []).map(function (option) {
         return '<label><input type="checkbox" value="' + U.escapeHtml(option.value) + '"' +
           (selected.indexOf(option.value) > -1 ? ' checked' : '') + '>' + U.escapeHtml(option.label) + '</label>';
       }).join('');
@@ -2787,6 +2849,7 @@
       [1, 2].forEach(function (index) {
         const fields = {};
         schema.forEach(function (field) {
+          if (field.queryOnly) return;
           if (field.code === 'subject' || field.code === 'projectName' || field.code === 'expertName') fields[field.code] = '导入记录' + (index === 1 ? 'A' : 'B') + '（演示）';
           else if (field.code === 'costItemCategory') fields[field.code] = '导入价格项' + (index === 1 ? 'A' : 'B') + '（演示）';
           else if (field.code === 'resourceCategory') fields[field.code] = '机电安装类';
@@ -2814,7 +2877,7 @@
   }
 
   function downloadImportTemplate() {
-    const schema = currentSchema();
+    const schema = currentSchema().filter(function (field) { return !field.queryOnly; });
     const rows = [schema.map(function (field) { return field.name + '(' + field.code + ')'; })];
     rows.push(schema.map(function (field) {
       if (field.type === 'array') return '示例A、示例B';
@@ -3162,6 +3225,12 @@
       const btn = event.target.closest('[data-lib]');
       if (btn) switchLibrary(btn.dataset.lib);
     });
+    if (dom.priceSubtabs) {
+      dom.priceSubtabs.addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-price-tab]');
+        if (btn) switchPriceTab(btn.dataset.priceTab);
+      });
+    }
 
     if (dom.columnReset) {
       dom.columnReset.addEventListener('click', resetColumnPrefs);
