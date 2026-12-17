@@ -2764,7 +2764,7 @@ mark {
 }
 
 .data-table tbody td {
-  padding: 17px 12px;
+  padding: 8.5px 12px;
   border-bottom: 1px solid #f0f0f0;
   color: #262626;
   font-size: 13.5px;
@@ -3871,4 +3871,41 @@ body.has-sticky-pager .table-xscroll {
 
 .col-resizer:focus-visible::after {
   background: var(--blue);
+}
+
+/* 列表正文统一字体字号：不区分主字段/金额/时间/序号做加粗或特殊字体处理 */
+.data-table tbody td,
+.data-table tbody td.cell-main,
+.data-table tbody td.cell-amount,
+.data-table tbody td.cell-time,
+.data-table tbody td.col-seq {
+  color: #262626;
+  font-size: 13.5px;
+  font-weight: 400;
+  font-family: inherit;
+}
+
+.data-table tbody td.cell-amount {
+  font-variant-numeric: normal;
+}
+
+.data-table tbody td .cell-sub,
+.data-table tbody td .cell-lock {
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.data-table tbody td .badge {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.data-table tbody td .op-link {
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.data-table tbody td .match-pill {
+  font-size: inherit;
+  font-weight: 400;
 }

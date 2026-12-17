@@ -1071,15 +1071,23 @@
   function columnCatalog() {
     const schema = currentSchema();
     const list = [];
-    schema.forEach(function (field) {
-      // 查询专用字段不进入表格列设置
-      if (field.queryOnly) return;
+    const ordered = schema.map(function (field, index) { return { field: field, index: index }; });
+    ordered.sort(function (a, b) {
+      const ao = a.field.listOrder == null ? 9999 : a.field.listOrder;
+      const bo = b.field.listOrder == null ? 9999 : b.field.listOrder;
+      return ao === bo ? a.index - b.index : ao - bo;
+    });
+    ordered.forEach(function (entry) {
+      const field = entry.field;
+      // 仅查询专用且未用于列表展示的字段不进入表格列设置
+      if (field.queryOnly && !field.listVisible) return;
       // 「已隐藏」类字段不进入可选列，避免新增无意义的空列
       if (field.maskRule === 'hidden') return;
+      const displayName = field.listLabel || field.name;
       list.push({
         code: field.code,
-        name: field.name,
-        unit: field.unit || '',
+        name: displayName,
+        unit: field.listLabel ? '' : (field.unit || ''),
         type: field.type,
         maskRule: field.maskRule || 'none',
         listPriority: field.listPriority || 'normal',
@@ -1091,18 +1099,17 @@
         defaultVisible: !!field.listVisible
       });
     });
-    const specialPriceTab = isSpecialPriceTab();
     if (state.library === 'price') {
       list.push({
         code: '__priceStatus', name: '价格状态', type: 'status', unit: '',
         sortable: false, queryable: false, keywordSearchable: false,
-        defaultWidth: COLUMN_DEFAULT_WIDTH.__priceStatus, defaultVisible: !specialPriceTab
+        defaultWidth: COLUMN_DEFAULT_WIDTH.__priceStatus, defaultVisible: false
       });
     }
     list.push({
       code: 'updatedAt', name: '数据更新时间', type: 'datetime', unit: '',
       sortable: true, queryable: false, keywordSearchable: false,
-      defaultWidth: COLUMN_DEFAULT_WIDTH.updatedAt, defaultVisible: !specialPriceTab
+      defaultWidth: COLUMN_DEFAULT_WIDTH.updatedAt, defaultVisible: false
     });
     return list;
   }
@@ -2471,7 +2478,8 @@
         toast('记录已被删除或更新，请刷新后重试', 'error');
         return;
       }
-      record.fields = values;
+      // 保留列表专用/查询专用等不可编辑字段的既有值，避免编辑后被清空
+      record.fields = Object.assign({}, record.fields, values);
       record.recordVersion += 1;
       record.updatedAt = now;
       record.updatedBy = '聂双错（演示）';
@@ -2849,7 +2857,7 @@
       [1, 2].forEach(function (index) {
         const fields = {};
         schema.forEach(function (field) {
-          if (field.queryOnly) return;
+          if (field.queryOnly || field.listOnly) return;
           if (field.code === 'subject' || field.code === 'projectName' || field.code === 'expertName') fields[field.code] = '导入记录' + (index === 1 ? 'A' : 'B') + '（演示）';
           else if (field.code === 'costItemCategory') fields[field.code] = '导入价格项' + (index === 1 ? 'A' : 'B') + '（演示）';
           else if (field.code === 'resourceCategory') fields[field.code] = '机电安装类';
@@ -2877,7 +2885,7 @@
   }
 
   function downloadImportTemplate() {
-    const schema = currentSchema().filter(function (field) { return !field.queryOnly; });
+    const schema = currentSchema().filter(function (field) { return !field.queryOnly && !field.listOnly; });
     const rows = [schema.map(function (field) { return field.name + '(' + field.code + ')'; })];
     rows.push(schema.map(function (field) {
       if (field.type === 'array') return '示例A、示例B';
