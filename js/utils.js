@@ -137,16 +137,28 @@
     return { key: 'none', label: '未匹配' };
   }
 
+  function isSearchableField(field) {
+    return !!field && field.maskRule !== 'phone' && field.maskRule !== 'hidden';
+  }
+
   function keywordValues(record, schema) {
     const values = [];
+    const push = function (value) {
+      if (value == null || value === '') return;
+      const text = String(value);
+      if (text.trim()) values.push(text);
+    };
     schema.forEach(function (field) {
-      if (!field.keywordSearchable || field.maskRule === 'phone' || field.maskRule === 'hidden') return;
+      if (!isSearchableField(field)) return;
       const raw = record.fields ? record.fields[field.code] : null;
       if (raw == null || raw === '') return;
       if (Array.isArray(raw)) {
-        raw.forEach(function (item) { values.push(String(item)); });
+        raw.forEach(function (item) { push(item); });
+        push(raw.join('、'));
       } else {
-        values.push(String(raw));
+        push(raw);
+        const info = fieldText(record, field);
+        if (info.text && !info.hidden && !info.masked && info.text !== '—') push(info.text);
       }
     });
     return values;
@@ -423,6 +435,7 @@
     maskPhone: maskPhone,
     valueToText: valueToText,
     fieldText: fieldText,
+    isSearchableField: isSearchableField,
     highlight: highlight,
     matchValue: matchValue,
     matchLevel: matchLevel,

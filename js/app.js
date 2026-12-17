@@ -10,6 +10,8 @@
   const $ = U.$;
   const $$ = U.$$;
   const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
+  let keywordFilterTimer = null;
+  let keywordComposing = false;
 
   const state = {
     route: 'supply',
@@ -658,6 +660,8 @@
     closeColumnPanel();
     if (!deferProductClose) closeProductPanel();
     resetTableScroll();
+    cancelKeywordFilterLive();
+    keywordComposing = false;
     state.keyword = '';
     state.keywordExact = false;
     state.filters = [];
@@ -757,12 +761,6 @@
       toast('请先选择产品线', 'error');
       return false;
     }
-    if (!String(state.keyword || '').trim() && !state.filters.length) {
-      showQueryError('请至少填写一个关键词或字段条件后查询');
-      setQueryPanel(true, true);
-      dom.globalSearch.focus();
-      return false;
-    }
     clearQueryError();
     return true;
   }
@@ -783,7 +781,10 @@
       return;
     }
     if (!validateQuery()) return;
-    state.viewMode = 'query';
+    const keyword = String(state.keyword || '').trim();
+    const exact = !!state.keywordExact;
+    const filters = state.filters.slice();
+    state.viewMode = (keyword || filters.length) ? 'query' : 'browse';
     state.hasQueried = true;
     state.loading = true;
     state.page = 1;
@@ -796,9 +797,6 @@
     renderResultHead();
     renderResults();
     const requestId = U.nextId('QRY');
-    const keyword = String(state.keyword || '').trim();
-    const exact = !!state.keywordExact;
-    const filters = state.filters.slice();
     const pageSize = state.pageSize;
 
     setTimeout(function () {
@@ -859,33 +857,17 @@
     });
     const result = U.queryRecords(records, schema, query);
     applyQueryResult(result);
+    state.viewMode = (String(query.keyword || '').trim() || (query.filters && query.filters.length)) ? 'query' : 'browse';
     state.resultStatus = result.total ? 'success' : 'empty';
     renderResultHead();
     renderResults();
   }
 
   function renderConditions() {
-    if (!dom.conditionTags) return;
-    const parts = [];
-    if (state.keyword) {
-      parts.push('<span class="condition-tag"><span class="condition-tag__text">关键词：' +
-        U.escapeHtml(state.keyword) + (state.keywordExact ? '（精确）' : '') +
-        '</span><button type="button" class="condition-tag__close" data-remove-keyword="1" aria-label="移除关键词">×</button></span>');
-    }
-    state.filters.forEach(function (filter, index) {
-      parts.push('<span class="condition-tag"><span class="condition-tag__text">' +
-        U.escapeHtml(U.filterLabel(filter, currentSchema())) +
-        '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
-    });
-    dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
-    const conditionRow = dom.conditionTags.closest('.query-panel__conditions');
-    if (conditionRow) conditionRow.hidden = parts.length === 0;
     const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
     if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
-    if (dom.filterBadge) {
-      dom.filterBadge.hidden = state.filters.length === 0;
-      dom.filterBadge.textContent = state.filters.length;
-    }
+    if (dom.queryConditions) dom.queryConditions.hidden = true;
+    if (dom.filterBadge) dom.filterBadge.hidden = true;
     syncQueryBarHeight();
   }
 
@@ -1003,20 +985,13 @@
     // initial
     if (!state.businessLine) {
       return '<div class="empty-state__icon">' + ICONS.search + '</div>' +
-        '<div class="empty-state__title">先选一个产品线，再开始检索</div>' +
-        '<div class="empty-state__desc">智链通按「产品线 × 六库」组织数据。选择上方 19 类产品线中的一个，<br>再点击六库页签右侧「查询」输入关键词或添加字段条件；初始状态不会自动发起数据请求。</div>' +
-        '<div class="empty-state__tips">' +
-        '<span class="empty-tip"><strong>提示</strong>悬停页签可查看产品线简介</span>' +
-        '<span class="empty-tip"><strong>提示</strong>模糊匹配会按匹配度排序</span>' +
-        '<span class="empty-tip"><strong>提示</strong>查询支持精确/模糊匹配</span>' +
-        '</div>' +
+        '<div class="empty-state__title">请选择产品线</div>' +
+        '<div class="empty-state__desc">选择产品线与数据库后，列表将自动展示全部记录。</div>' +
         '<div class="empty-state__actions"><button type="button" class="btn btn--plain" data-action="ready-demo">查看示例：数据中心 / 资源库</button></div>';
     }
     return '<div class="empty-state__icon">' + ICONS.search + '</div>' +
       '<div class="empty-state__title">已选择「' + U.escapeHtml(datasetLabel(currentDataset())) + '」</div>' +
-      '<div class="empty-state__desc">点击六库页签右侧「查询」打开条件面板，输入关键词或添加字段条件后查询。<br>当前页面尚未发起请求。</div>' +
-      '<div class="empty-state__actions"><button type="button" class="btn btn--primary" data-action="demo-query">打开查询：示例关键词「机电」</button>' +
-      '<button type="button" class="btn btn--plain" data-action="open-field">打开查询面板</button></div>';
+      '<div class="empty-state__desc">列表将自动加载全部记录，可通过上方查询条件进行过滤。</div>';
   }
 
   /* =========================================================
@@ -1345,7 +1320,7 @@
         } else if (!info.text) {
           html = '<span class="cell-empty">—</span>';
         } else {
-          html = U.highlight(info.text, keyword, !!keyword && field.keywordSearchable);
+          html = U.highlight(info.text, keyword, !!keyword && U.isSearchableField(field));
         }
         const classes = [];
         classes.push('col-' + field.code);
@@ -1678,26 +1653,10 @@
   }
 
   function renderQueryConditions() {
-    const parts = [];
-    if (state.keyword) {
-      parts.push('<span class="condition-tag"><span class="condition-tag__text">关键词：' +
-        U.escapeHtml(state.keyword) + (state.keywordExact ? '（精确）' : '') +
-        '</span><button type="button" class="condition-tag__close" data-remove-keyword="1" aria-label="移除关键词">×</button></span>');
-    }
-    state.filters.forEach(function (filter, index) {
-      parts.push('<span class="condition-tag"><span class="condition-tag__text">' +
-        U.escapeHtml(U.filterLabel(filter, currentSchema())) +
-        '</span><button type="button" class="condition-tag__close" data-remove-filter="' + index + '" aria-label="移除条件">×</button></span>');
-    });
-    dom.conditionTags.innerHTML = parts.length ? parts.join('') : '<span class="condition-empty">暂无筛选条件</span>';
-    const conditionRow = dom.conditionTags.closest('.query-panel__conditions');
-    if (conditionRow) conditionRow.hidden = parts.length === 0;
     const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
     if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
-    if (dom.filterBadge) {
-      dom.filterBadge.hidden = state.filters.length === 0;
-      dom.filterBadge.textContent = state.filters.length;
-    }
+    if (dom.queryConditions) dom.queryConditions.hidden = true;
+    if (dom.filterBadge) dom.filterBadge.hidden = true;
   }
 
   function renderQueryFields() {
@@ -1873,22 +1832,18 @@
   }
 
   function submitQuery() {
+    if (!dom || !dom.globalSearch) return;
     const dataset = currentDataset();
     if (!dataset || dataset.status !== 'ready') {
       toast('该数据集尚未就绪，暂不能查询', 'error');
       return;
     }
+    cancelKeywordFilterLive();
     const keyword = String(dom.globalSearch.value || '').trim();
     const collected = collectQueryFilters();
     if (collected.error) {
       showQueryError(collected.error);
       setQueryPanel(true, true);
-      return;
-    }
-    if (!keyword && !collected.filters.length) {
-      showQueryError('请至少填写一个关键词或字段条件后查询');
-      setQueryPanel(true, true);
-      dom.globalSearch.focus();
       return;
     }
     state.keyword = keyword;
@@ -1902,6 +1857,8 @@
   }
 
   function clearConditions() {
+    cancelKeywordFilterLive();
+    keywordComposing = false;
     state.keyword = '';
     state.keywordExact = false;
     state.filters = [];
@@ -1935,21 +1892,66 @@
     renderResults();
   }
 
+  function cancelKeywordFilterLive() {
+    if (keywordFilterTimer) {
+      clearTimeout(keywordFilterTimer);
+      keywordFilterTimer = null;
+    }
+  }
+
+  function rerunAfterFilterChange() {
+    if (!state.lastQuery) {
+      const dataset = currentDataset();
+      if (!dataset || dataset.status !== 'ready') return;
+      state.lastQuery = {
+        keyword: '',
+        exact: false,
+        filters: [],
+        sortField: state.sortField,
+        sortDir: state.sortDirection
+      };
+    }
+    state.lastQuery.keyword = state.keyword;
+    state.lastQuery.exact = state.keywordExact && !!state.keyword;
+    state.lastQuery.filters = state.filters.slice();
+    state.page = 1;
+    state.viewMode = (String(state.keyword || '').trim() || state.filters.length) ? 'query' : 'browse';
+    state.hasQueried = true;
+    rerunCurrent();
+  }
+
+  function applyKeywordFilterLive() {
+    cancelKeywordFilterLive();
+    if (keywordComposing || state.loading) return;
+    const dataset = currentDataset();
+    if (!dataset || dataset.status !== 'ready') return;
+    const input = dom.globalSearch ? String(dom.globalSearch.value || '') : String(state.keyword || '');
+    state.keyword = input;
+    clearQueryError();
+    rerunAfterFilterChange();
+    renderQueryConditions();
+  }
+
+  function scheduleKeywordFilterLive() {
+    if (keywordComposing) return;
+    cancelKeywordFilterLive();
+    keywordFilterTimer = setTimeout(function () {
+      keywordFilterTimer = null;
+      applyKeywordFilterLive();
+    }, 180);
+  }
+
   function removeKeyword() {
+    cancelKeywordFilterLive();
     state.keyword = '';
+    state.keywordExact = false;
     if (dom.globalSearch) dom.globalSearch.value = '';
     if (dom.clearKeyword) dom.clearKeyword.hidden = true;
-    if (state.lastQuery && state.lastQuery.keyword) {
+    updateExactToggle();
+    if (state.lastQuery) {
       state.lastQuery.keyword = '';
       state.lastQuery.exact = false;
-      state.keywordExact = false;
-      updateExactToggle();
-      if (!state.lastQuery.keyword && !state.filters.length) {
-        clearConditions();
-        return;
-      }
-      state.page = 1;
-      rerunCurrent();
+      rerunAfterFilterChange();
     }
     renderQueryConditions();
   }
@@ -1957,16 +1959,11 @@
   function removeFilter(index) {
     state.filters.splice(index, 1);
     renderQueryFields();
-    renderQueryConditions();
     if (state.lastQuery) {
       state.lastQuery.filters = state.filters.slice();
-      if (!state.lastQuery.keyword && !state.filters.length) {
-        clearConditions();
-        return;
-      }
-      state.page = 1;
-      rerunCurrent();
+      rerunAfterFilterChange();
     }
+    renderQueryConditions();
   }
 
   /* =========================================================
@@ -3300,7 +3297,7 @@
       openDelete(Array.from(state.selection));
     });
 
-    dom.conditionTags.addEventListener('click', function (event) {
+    if (dom.conditionTags) dom.conditionTags.addEventListener('click', function (event) {
       if (event.target.closest('[data-remove-keyword]')) {
         removeKeyword();
         return;
@@ -3526,6 +3523,18 @@
         state.keyword = dom.globalSearch.value;
         if (dom.clearKeyword) dom.clearKeyword.hidden = !dom.globalSearch.value.trim();
         renderConditions();
+        scheduleKeywordFilterLive();
+      });
+      dom.globalSearch.addEventListener('compositionstart', function () {
+        keywordComposing = true;
+        cancelKeywordFilterLive();
+      });
+      dom.globalSearch.addEventListener('compositionend', function () {
+        keywordComposing = false;
+        state.keyword = dom.globalSearch.value;
+        if (dom.clearKeyword) dom.clearKeyword.hidden = !dom.globalSearch.value.trim();
+        renderConditions();
+        scheduleKeywordFilterLive();
       });
       dom.globalSearch.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
@@ -3537,10 +3546,7 @@
     if (dom.clearKeyword) {
       dom.clearKeyword.addEventListener('click', function () {
         if (!dom.globalSearch) return;
-        dom.globalSearch.value = '';
-        state.keyword = '';
-        dom.clearKeyword.hidden = true;
-        renderConditions();
+        removeKeyword();
         dom.globalSearch.focus();
       });
     }
@@ -3549,6 +3555,7 @@
         state.keywordExact = !!dom.exactToggle.checked;
         updateExactToggle();
         renderConditions();
+        if (String(state.keyword || '').trim()) applyKeywordFilterLive();
       });
     }
     if (dom.searchBtn) dom.searchBtn.addEventListener('click', submitQuery);
@@ -3777,8 +3784,7 @@
     const bl = D.getBusinessLine(state.businessLine);
     const lib = D.getLibrary(state.library);
     dom.transferText.textContent = '已从 AI 查询计划带入条件：' + (bl ? bl.name : state.businessLine) + ' / ' +
-      (lib ? lib.name : state.library) + (state.keyword ? ' / 关键词「' + state.keyword + '」' : '') +
-      '。请在查询区确认后点击搜索或查询；可清除带入条件。';
+      (lib ? lib.name : state.library) + (state.keyword ? ' / 关键词「' + state.keyword + '」' : '') + '。';
     dom.transferBanner.hidden = false;
     renderProductChips();
     renderLibraryTabs();

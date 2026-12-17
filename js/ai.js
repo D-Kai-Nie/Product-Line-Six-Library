@@ -538,7 +538,7 @@
     const names = [];
     if (scope.keyword) {
       schema.forEach(function (field) {
-        if (!field.keywordSearchable || field.maskRule === 'phone' || field.maskRule === 'hidden') return;
+        if (!U.isSearchableField(field)) return;
         const raw = record.fields ? record.fields[field.code] : null;
         const values = Array.isArray(raw) ? raw : [raw];
         const hit = values.some(function (value) {

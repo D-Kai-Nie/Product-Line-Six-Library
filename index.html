@@ -157,9 +157,6 @@
                     </div>
                   </div>
                   <div class="field-grid field-grid--query" id="queryFields"></div>
-                  <div class="query-panel__conditions" id="queryConditions" hidden>
-                    <div class="condition-tags" id="conditionTags"><span class="condition-empty">暂无筛选条件</span></div>
-                  </div>
                   <div class="query-panel__actions" id="queryActions">
                     <span class="query-panel__hint" id="queryError"></span>
                     <button type="button" class="btn btn--plain btn--with-icon" id="panelReset">
@@ -176,7 +173,6 @@
               <div class="query-collapse-wrap">
                 <button type="button" class="query-collapse" id="queryExpand" aria-expanded="false" aria-controls="queryPanel" aria-label="展开查询条件" title="展开查询条件">
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"></path></svg>
-                  <span class="query-filter-badge" id="filterBadge" hidden>0</span>
                 </button>
               </div>
             </section>
@@ -335,7 +331,7 @@
         <div class="help-grid">
           <section>
             <h4>1 · 结构化查询</h4>
-            <p>进入页面默认选中「会议会展」与「资源库」，列表直接展示全部记录；在顶部查询区的「搜索」框输入关键词回车或点搜索，或点「展开筛选」填写字段条件后查询。查询提交后查询区自动收起；悬停产品线可查看简介。</p>
+            <p>进入页面默认选中「会议会展」与「资源库」，列表自动加载全部记录；在顶部查询区输入关键词或填写字段条件后点击查询，条件作为过滤条件保留，可逐条移除或点击重置恢复全部记录；悬停产品线可查看简介。</p>
           </section>
           <section>
             <h4>2 · 精确搜索</h4>
@@ -347,7 +343,7 @@
           </section>
           <section>
             <h4>4 · 数据准备状态</h4>
-            <p>「机场 / 资源库」未交付，「公路业务 / 资源库」已暂停，「会议会展 / 策划库」业务确认无数据；其余未配置数据集会显示对应状态。</p>
+            <p>19 条产品线 × 6 类数据库共 114 个组合均已就绪，每个组合配置 100 条演示记录；切换产品或库别后列表自动加载全部记录。</p>
           </section>
           <section>
             <h4>5 · AI 问数</h4>
