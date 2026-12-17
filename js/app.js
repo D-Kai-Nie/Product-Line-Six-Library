@@ -460,6 +460,11 @@
       return;
     }
     let html = '';
+    if (state.aiAllowed) {
+      const aiActive = state.route === 'ai';
+      html += '<button type="button" class="side-leaf side-leaf--ai' + (aiActive ? ' is-active' : '') +
+        '" data-side-ai="1" aria-current="' + (aiActive ? 'page' : 'false') + '">AI智能问答</button>';
+    }
     D.BUSINESS_LINE_CATEGORIES.forEach(function (cat) {
       const expanded = state.sidebarExpandedGroup === cat.key;
       html += '<div class="side-group' + (expanded ? ' is-open' : '') + '" data-group="' + cat.key + '">' +
@@ -475,11 +480,6 @@
       });
       html += '</div></div>';
     });
-    if (state.aiAllowed) {
-      const aiActive = state.route === 'ai';
-      html += '<button type="button" class="side-leaf side-leaf--ai' + (aiActive ? ' is-active' : '') +
-        '" data-side-ai="1" aria-current="' + (aiActive ? 'page' : 'false') + '">AI智能问答</button>';
-    }
     dom.sideTree.innerHTML = html;
   }
 
