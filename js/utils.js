@@ -141,6 +141,15 @@
     return !!field && field.maskRule !== 'phone' && field.maskRule !== 'hidden';
   }
 
+  function primaryField(schema) {
+    const preferred = ['projectName', 'subject', 'expertName', 'costItemCategory'];
+    for (let i = 0; i < preferred.length; i += 1) {
+      const found = schema.find(function (field) { return field.code === preferred[i]; });
+      if (found) return found;
+    }
+    return schema.find(function (field) { return field.listVisible; }) || schema[0];
+  }
+
   function keywordValues(record, schema) {
     const values = [];
     const push = function (value) {
@@ -436,6 +445,7 @@
     valueToText: valueToText,
     fieldText: fieldText,
     isSearchableField: isSearchableField,
+    primaryField: primaryField,
     highlight: highlight,
     matchValue: matchValue,
     matchLevel: matchLevel,

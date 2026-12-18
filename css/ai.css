@@ -232,10 +232,6 @@
   border-left-color: #d88a2e;
 }
 
-.ai-card--error {
-  border-left-color: #d64545;
-}
-
 .ai-card__head {
   display: flex;
   align-items: flex-start;

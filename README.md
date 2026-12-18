@@ -144,7 +144,7 @@ prototype/
 │  ├─ workbench.css     主工作台布局、v1.5 查询区/折叠条/侧栏树/回顶
 │  └─ ai.css            独立 AI 问数页
 ├─ js/
-│  ├─ data.js           19×6 字典（含分类）、通用 schema 与状态定义
+│  ├─ data.js           19×6 字典（含分类）、共享演示词库、角色与状态兜底
 │  ├─ data-lines.js     19 条产品线 × 6 类数据库的独立 schema 与演示记录（表头参考源表、内容为编造演示数据）
 │  ├─ query-fields.js   按生产环境逐一对齐的 19×6 查询字段配置（标签/顺序/控件类型/下拉选项）
 │  ├─ price-tabs.js     5 条产品线价格库「分包 / 物资」双页签的表头字段、查询条件与分页签演示数据
@@ -153,8 +153,7 @@ prototype/
 │  ├─ app.js            壳层、路由、变体导航、查询区、详情/编辑、导入、删除、回顶
 │  └─ ai.js             AI 计划/澄清/结果/partial/转结构化
 ├─ assets/
-│  ├─ logo.png
-│  └─ attachments/      演示 PDF/DOCX 附件
+│  └─ logo.png
 └─ README.md
 ```
 

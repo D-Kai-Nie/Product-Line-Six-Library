@@ -9,6 +9,7 @@
   const U = window.ZLT.utils;
   const $ = U.$;
   const $$ = U.$$;
+  const primaryField = U.primaryField;
   const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
   let keywordFilterTimer = null;
   let keywordComposing = false;
@@ -69,7 +70,6 @@
     search: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="12"></circle><path d="m30 30 8.5 8.5"></path><path d="M16 21h10M21 16v10"></path></svg>',
     database: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="12" rx="14" ry="5.5"></ellipse><path d="M10 12v10c0 3 6.3 5.5 14 5.5s14-2.5 14-5.5V12"></path><path d="M10 22v10c0 3 6.3 5.5 14 5.5s14-2.5 14-5.5V22"></path><path d="M8 40 40 8"></path></svg>',
     empty: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16.5h12l3.2 4H40v17.5H8z"></path><path d="M8 16.5V10h11l3 4h12v2.5"></path><path d="M18 29h12M24 23v12"></path></svg>',
-    shield: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7 38 13v10c0 8.5-5.6 14.2-14 18-8.4-3.8-14-9.5-14-18V13z"></path><path d="m17 24 5 5 9-10"></path></svg>',
     alert: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"></circle><path d="M24 14v13"></path><circle cx="24" cy="33" r="1.6" fill="currentColor" stroke="none"></circle></svg>',
     file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v5h5"></path><path d="M9 12h6M9 16h6"></path></svg>',
     lock: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"></rect><path d="M5.5 7V5.3a2.5 2.5 0 0 1 5 0V7"></path></svg>'
@@ -164,8 +164,6 @@
     renderLibraryTabs();
     updateRoleUI();
     renderDatasetStrip();
-    renderConditions();
-    renderResultHead();
     renderResults();
     handleRoute();
     loadBrowseList();
@@ -192,25 +190,23 @@
 
   function cacheDom() {
     const ids = [
-      'viewSupply', 'viewAi', 'breadcrumb', 'breadcrumbPath', 'aiEntryBtn', 'aiEntryText', 'productTip',
+      'viewSupply', 'viewAi', 'breadcrumbPath', 'aiEntryBtn', 'aiEntryText', 'productTip',
       'transferBanner', 'transferText', 'clearTransfer', 'libraryTabs', 'priceSubtabs', 'maintainerActions',
       'editMenuWrap', 'editToggleBtn', 'newRecordBtn', 'importBtn', 'batchDeleteBtn',
       'sideZltBtn', 'sideZltBBtn', 'sideTree', 'sideCollapseBtn',
-      'productSection', 'currentLineChip', 'currentLineCat', 'toggleProductPanel', 'productToggleText', 'productPanel',
-      'lineHeader', 'lineHeaderName', 'lineHeaderCat', 'lineIntroBtn',
-      'queryBar', 'queryContext', 'querySearch', 'globalSearch', 'clearKeyword', 'exactToggle', 'searchBtn',
-      'querySummary', 'queryReset', 'queryExpand', 'filterBadge', 'queryPanel',
-      'querySearchField', 'queryExactCheck', 'queryFieldsWrap', 'queryActions', 'conditionTags', 'queryFields', 'queryError', 'panelReset', 'panelSearch', 'panelCollapse',
+      'productSection', 'currentLineChip', 'toggleProductPanel', 'productPanel',
+      'queryBar', 'globalSearch', 'clearKeyword', 'exactToggle', 'queryExpand', 'queryPanel',
+      'queryFields', 'queryError', 'panelReset', 'panelSearch',
       'columnPanel', 'columnReset', 'columnAvailCount', 'columnShowCount',
       'columnAvailList', 'columnShowList',
-      'matchHint', 'tableWrap', 'tableHeadSticky', 'dataTableHead', 'tableHeadCols', 'tableBodyCols', 'tableBodyScroll',
+      'matchHint', 'tableWrap', 'dataTableHead', 'tableHeadCols', 'tableBodyCols', 'tableBodyScroll',
       'tableXScroll', 'tableXSpacer',
       'dataTable', 'tableHead', 'tableBody', 'emptyState', 'pager', 'resultRegion',
-      'detailDrawerMask', 'detailSub', 'detailBody', 'detailHint',
+      'detailSub', 'detailBody', 'detailHint',
       'detailClose', 'detailCloseBtn', 'detailPdfBtn', 'detailPrintBtn', 'detailEditBtn',
-      'editDrawerMask', 'editDrawerTitle', 'editSub', 'editBody', 'editClose', 'editCancel',
-      'editSave', 'deleteModal', 'deleteTitle', 'deleteBody', 'confirmDelete', 'importModal',
-      'importSub', 'importStepper', 'importBody', 'importFoot', 'helpModal',
+      'editDrawerTitle', 'editSub', 'editBody', 'editClose', 'editCancel',
+      'editSave', 'deleteTitle', 'deleteBody', 'confirmDelete',
+      'importSub', 'importStepper', 'importBody', 'importFoot',
       'toast', 'printRoot', 'backToTop'
     ];
     ids.forEach(function (id) {
@@ -271,7 +267,6 @@
     if (!isAi) {
       renderDatasetStrip();
       renderQueryBar();
-      renderResultHead();
       renderResults();
       if (lineSwitched) loadBrowseList();
     }
@@ -380,7 +375,6 @@
   function setProductBarExpanded(expanded) {
     state.productBarExpanded = !!expanded;
     try { sessionStorage.setItem('zlt.productBar.expanded', state.productBarExpanded ? '1' : '0'); } catch (err) { /* ignore */ }
-    if (dom.productToggleText) dom.productToggleText.textContent = '全部产品线 (' + D.BUSINESS_LINES.length + ')';
     applyProductPanelState();
     if (state.productBarExpanded) {
       // 重新渲染时保持选中项状态
@@ -421,19 +415,11 @@
     }
     if (state.variant === 'B') {
       if (dom.productSection) dom.productSection.hidden = true;
-      if (dom.lineHeader) dom.lineHeader.hidden = false;
-      if (dom.lineHeaderName) {
-        dom.lineHeaderName.textContent = bl ? bl.name : '';
-        dom.lineHeaderName.dataset.bl = bl ? bl.id : '';
-      }
-      if (dom.lineHeaderCat) dom.lineHeaderCat.textContent = bl ? bl.categoryName : '';
-      if (dom.lineIntroBtn) dom.lineIntroBtn.dataset.bl = bl ? bl.id : '';
       if (dom.sideTree) dom.sideTree.hidden = false;
       renderSideTree();
       return;
     }
     if (dom.productSection) dom.productSection.hidden = false;
-    if (dom.lineHeader) dom.lineHeader.hidden = true;
     if (dom.currentLineChip) dom.currentLineChip.textContent = bl ? bl.name : '';
     if (dom.toggleProductPanel) dom.toggleProductPanel.dataset.bl = bl ? bl.id : '';
     applyProductPanelState();
@@ -507,14 +493,6 @@
     return D.PRICE_TABS && D.PRICE_TABS[key] ? D.PRICE_TABS[key] : null;
   }
 
-  function isSpecialPriceTab() {
-    if (state.library !== 'price') return false;
-    const dataset = currentDataset();
-    const cfg = priceTabsConfig();
-    if (!dataset || !cfg || !cfg.schemaKeys) return false;
-    return cfg.schemaKeys.SUBCONTRACT === dataset.schema || cfg.schemaKeys.MATERIAL === dataset.schema;
-  }
-
   function renderPriceSubtabs() {
     if (!dom.priceSubtabs) return;
     const cfg = priceTabsConfig();
@@ -541,8 +519,6 @@
     resetContextState(false, true);
     renderLibraryTabs();
     renderDatasetStrip();
-    renderConditions();
-    renderResultHead();
     renderResults();
     closeAllLayers();
     loadBrowseList();
@@ -682,8 +658,6 @@
     renderLibraryTabs();
     renderBreadcrumb();
     renderDatasetStrip();
-    renderConditions();
-    renderResultHead();
     renderResults();
     closeAllLayers();
     loadBrowseList();
@@ -698,8 +672,6 @@
     resetContextState();
     renderLibraryTabs();
     renderDatasetStrip();
-    renderConditions();
-    renderResultHead();
     renderResults();
     closeAllLayers();
     loadBrowseList();
@@ -776,7 +748,6 @@
     renderProductChips();
     renderMaintainerActions();
     renderQueryBar();
-    renderResultHead();
     renderResults();
   }
 
@@ -797,8 +768,6 @@
     renderLibraryTabs();
     renderBreadcrumb();
     renderDatasetStrip();
-    renderConditions();
-    renderResultHead();
     renderResults();
     loadBrowseList();
   }
@@ -827,7 +796,6 @@
     if (dataset.status !== 'ready') {
       state.resultStatus = 'dataset';
       state.hasQueried = false;
-      renderResultHead();
       renderResults();
       return;
     }
@@ -845,7 +813,6 @@
     state.resultStatus = 'loading';
     renderProductChips();
     renderMaintainerActions();
-    renderResultHead();
     renderResults();
     const requestId = U.nextId('QRY');
     const pageSize = state.pageSize;
@@ -877,8 +844,6 @@
       state.resultStatus = result.total ? 'success' : 'empty';
       renderProductChips();
       renderMaintainerActions();
-      renderConditions();
-      renderResultHead();
       renderResults();
       renderDatasetStrip();
     }, 420);
@@ -910,43 +875,7 @@
     applyQueryResult(result);
     state.viewMode = (String(query.keyword || '').trim() || (query.filters && query.filters.length)) ? 'query' : 'browse';
     state.resultStatus = result.total ? 'success' : 'empty';
-    renderResultHead();
     renderResults();
-  }
-
-  function renderConditions() {
-    const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
-    if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
-    if (dom.queryConditions) dom.queryConditions.hidden = true;
-    if (dom.filterBadge) dom.filterBadge.hidden = true;
-    syncQueryBarHeight();
-  }
-
-  function renderResultHead() {
-    if (!dom.querySummary) return;
-    let text = '';
-    if (state.loading || state.resultStatus === 'loading') {
-      text = '查询中…';
-    } else if (state.resultStatus === 'success' || state.resultStatus === 'empty') {
-      const last = state.lastQuery || {};
-      let mode;
-      if (state.viewMode === 'browse') mode = '浏览全部';
-      else if (last.exact) mode = '精确匹配';
-      else if (last.keyword) mode = '模糊匹配';
-      else mode = '字段条件';
-      text = '共 ' + state.total + ' 条 · ' + mode;
-    } else if (state.resultStatus === 'dataset') {
-      const dataset = currentDataset();
-      const status = dataset ? D.STATUS_META[dataset.status] : null;
-      text = status ? status.label : '数据集未就绪';
-    }
-    dom.querySummary.textContent = text;
-  }
-
-  function fieldName(code, schema) {
-    if (code === 'updatedAt') return '数据更新时间';
-    const field = schema.find(function (f) { return f.code === code; });
-    return field ? field.name : code;
   }
 
   function renderResults() {
@@ -1526,15 +1455,6 @@
     applyColumnWidth(code, def ? def.defaultWidth : 140);
   }
 
-  function primaryField(schema) {
-    const preferred = ['projectName', 'subject', 'expertName', 'costItemCategory'];
-    for (let i = 0; i < preferred.length; i += 1) {
-      const found = schema.find(function (f) { return f.code === preferred[i]; });
-      if (found) return found;
-    }
-    return schema.find(function (f) { return f.listVisible; }) || schema[0];
-  }
-
   function renderPager() {
     if (state.resultStatus !== 'success' || !state.total) {
       dom.pager.hidden = true;
@@ -1657,11 +1577,6 @@
      固定查询区（收起态：全库搜索；展开态：条件 + 字段）
      ========================================================= */
 
-  function syncQueryBarHeight() {
-    if (!dom.queryBar) return;
-    document.documentElement.style.setProperty('--query-bar-h', dom.queryBar.offsetHeight + 'px');
-  }
-
   function updateExactToggle() {
     if (!dom.exactToggle) return;
     dom.exactToggle.checked = !!state.keywordExact;
@@ -1680,11 +1595,9 @@
     }
   }
 
-  function setQueryPanel(expanded, silent) {
+  function setQueryPanel(expanded) {
     state.queryBarCollapsed = !expanded;
     applyQueryPanelState();
-    if (!silent) syncQueryBarHeight();
-    syncQueryBarHeight();
   }
 
   function renderQueryBar() {
@@ -1697,7 +1610,6 @@
     }
     if (dom.clearKeyword) dom.clearKeyword.hidden = !String(state.keyword || '').trim();
     updateExactToggle();
-    if (dom.searchBtn) dom.searchBtn.disabled = !ready;
     if (dom.panelReset) dom.panelReset.disabled = !ready;
     if (dom.panelSearch) dom.panelSearch.disabled = !ready;
     if (dom.exactToggle) dom.exactToggle.disabled = !ready;
@@ -1711,15 +1623,6 @@
       dom.queryExpand.title = state.queryBarCollapsed ? '展开查询条件' : '收起查询条件';
     }
     renderQueryFields();
-    renderQueryConditions();
-    syncQueryBarHeight();
-  }
-
-  function renderQueryConditions() {
-    const hasCondition = !!(String(state.keyword || '').trim() || state.filters.length);
-    if (dom.queryReset) dom.queryReset.hidden = !hasCondition;
-    if (dom.queryConditions) dom.queryConditions.hidden = true;
-    if (dom.filterBadge) dom.filterBadge.hidden = true;
   }
 
   function renderQueryFields() {
@@ -1885,7 +1788,6 @@
     const collected = collectQueryFilters();
     if (collected.error) return;
     state.filters = collected.filters;
-    renderQueryConditions();
   }
 
   function showQueryError(message) {
@@ -1912,16 +1814,14 @@
     const collected = collectQueryFilters();
     if (collected.error) {
       showQueryError(collected.error);
-      setQueryPanel(true, true);
+      setQueryPanel(true);
       return;
     }
     state.keyword = keyword;
     state.keywordExact = !!state.keywordExact;
     state.filters = collected.filters;
     clearQueryError();
-    setQueryPanel(false, true);
-    renderQueryConditions();
-    syncQueryBarHeight();
+    setQueryPanel(false);
     executeQuery();
   }
 
@@ -1957,7 +1857,6 @@
     }
     state.resultStatus = dataset && dataset.status !== 'ready' ? 'dataset' : 'initial';
     renderQueryBar();
-    renderResultHead();
     renderResults();
   }
 
@@ -1998,7 +1897,6 @@
     state.keyword = input;
     clearQueryError();
     rerunAfterFilterChange();
-    renderQueryConditions();
   }
 
   function scheduleKeywordFilterLive() {
@@ -2022,22 +1920,25 @@
       state.lastQuery.exact = false;
       rerunAfterFilterChange();
     }
-    renderQueryConditions();
-  }
-
-  function removeFilter(index) {
-    state.filters.splice(index, 1);
-    renderQueryFields();
-    if (state.lastQuery) {
-      state.lastQuery.filters = state.filters.slice();
-      rerunAfterFilterChange();
-    }
-    renderQueryConditions();
   }
 
   /* =========================================================
      详情
      ========================================================= */
+
+  function groupSchemaFields(schema, predicate) {
+    const groups = [];
+    schema.forEach(function (field) {
+      if (!predicate(field)) return;
+      let group = groups.find(function (item) { return item.name === field.group; });
+      if (!group) {
+        group = { name: field.group, fields: [] };
+        groups.push(group);
+      }
+      group.fields.push(field);
+    });
+    return groups;
+  }
 
   function openDetail(recordId, businessLineId, libraryType) {
     const blId = businessLineId || state.businessLine;
@@ -2064,15 +1965,7 @@
     const title = primaryInfo.hidden ? record.recordId : (primaryInfo.text || record.recordId);
 
     dom.detailSub.textContent = (bl ? bl.name : blId) + ' · ' + (lib ? lib.name : libId) + ' · schema ' + dataset.datasetVersion;
-    const groups = [];
-    schema.filter(function (field) { return field.detailVisible; }).forEach(function (field) {
-      let group = groups.find(function (g) { return g.name === field.group; });
-      if (!group) {
-        group = { name: field.group, fields: [] };
-        groups.push(group);
-      }
-      group.fields.push(field);
-    });
+    const groups = groupSchemaFields(schema, function (field) { return field.detailVisible; });
 
     const sections = groups.map(function (group) {
       const items = group.fields.map(function (field) {
@@ -2302,16 +2195,7 @@
     dom.editSub.textContent = (bl ? bl.name : editing.businessLineId) + ' · ' + (lib ? lib.name : editing.libraryType) +
       (editing.recordId ? ' · ' + editing.recordId : ' · 系统将生成记录ID');
 
-    const groups = [];
-    schema.forEach(function (field) {
-      if (!field.editable) return;
-      let group = groups.find(function (g) { return g.name === field.group; });
-      if (!group) {
-        group = { name: field.group, fields: [] };
-        groups.push(group);
-      }
-      group.fields.push(field);
-    });
+    const groups = groupSchemaFields(schema, function (field) { return field.editable; });
 
     const groupHtml = groups.map(function (group) {
       const items = group.fields.map(function (field) {
@@ -2494,7 +2378,6 @@
     if (state.businessLine === editing.businessLineId && state.library === editing.libraryType && state.hasQueried) {
       rerunCurrent();
     } else {
-      renderResultHead();
       renderResults();
     }
     if (state.detailContext && state.detailContext.recordId === record.recordId) {
@@ -2633,7 +2516,6 @@
     renderMaintainerActions();
     if (state.hasQueried) rerunCurrent();
     else {
-      renderResultHead();
       renderResults();
     }
   }
@@ -2988,15 +2870,7 @@
     const lib = D.getLibrary(ctx.libraryType);
     const primary = primaryField(schema);
     const title = primary ? U.fieldText(record, primary).text : record.recordId;
-    const groups = [];
-    schema.filter(function (field) { return field.detailVisible; }).forEach(function (field) {
-      let group = groups.find(function (g) { return g.name === field.group; });
-      if (!group) {
-        group = { name: field.group, fields: [] };
-        groups.push(group);
-      }
-      group.fields.push(field);
-    });
+    const groups = groupSchemaFields(schema, function (field) { return field.detailVisible; });
     const groupHtml = groups.map(function (group) {
       const items = group.fields.map(function (field) {
         const info = U.fieldText(record, field);
@@ -3028,12 +2902,6 @@
     setTimeout(function () { dom.printRoot.innerHTML = ''; }, 400);
   }
 
-  function openHelp() {
-    const toggle = document.getElementById('aiPermissionToggle');
-    if (toggle) toggle.checked = state.aiAllowed;
-    openLayer('helpModal');
-  }
-
   /* =========================================================
      事件绑定
      ========================================================= */
@@ -3055,10 +2923,8 @@
   function bindGlobalEvents() {
     window.addEventListener('hashchange', handleRoute);
     window.addEventListener('resize', hideTooltip);
-    window.addEventListener('resize', U.debounce(function () { renderResultHead(); }, 180));
     window.addEventListener('resize', U.debounce(function () {
       syncTableHeadScroll();
-      syncQueryBarHeight();
       if (state.columnPanelOpen) positionColumnPanel();
       if (dom.pager && !dom.pager.hidden) {
         document.documentElement.style.setProperty('--pager-h', dom.pager.offsetHeight + 'px');
@@ -3198,7 +3064,6 @@
     }
 
     bindProductTooltip(dom.productSection);
-    bindProductTooltip(dom.lineHeader);
     if (dom.productSection) {
       dom.productSection.addEventListener('click', function (event) {
         const toggle = event.target.closest('#toggleProductPanel');
@@ -3215,18 +3080,6 @@
           return;
         }
         selectBusinessLine(btn.dataset.bl, { fromPanel: !!btn.closest('#productPanel') });
-      });
-    }
-    if (dom.lineHeaderName) {
-      dom.lineHeaderName.addEventListener('click', function () {
-        showTooltip(dom.lineHeaderName);
-        setTimeout(hideTooltip, 2600);
-      });
-    }
-    if (dom.lineIntroBtn) {
-      dom.lineIntroBtn.addEventListener('click', function () {
-        showTooltip(dom.lineIntroBtn);
-        setTimeout(hideTooltip, 2600);
       });
     }
     dom.libraryTabs.addEventListener('click', function (event) {
@@ -3374,15 +3227,6 @@
       openDelete(Array.from(state.selection));
     });
 
-    if (dom.conditionTags) dom.conditionTags.addEventListener('click', function (event) {
-      if (event.target.closest('[data-remove-keyword]')) {
-        removeKeyword();
-        return;
-      }
-      const filterBtn = event.target.closest('[data-remove-filter]');
-      if (filterBtn) removeFilter(Number(filterBtn.dataset.removeFilter));
-    });
-
     dom.clearTransfer.addEventListener('click', function () {
       clearConditions();
     });
@@ -3407,8 +3251,6 @@
         if (dom.clearKeyword) dom.clearKeyword.hidden = false;
         state.queryBarCollapsed = true;
         applyQueryPanelState();
-        renderConditions();
-        syncQueryBarHeight();
         executeQuery();
         return;
       }
@@ -3422,7 +3264,6 @@
         if (state.lastQuery) state.lastQuery.exact = false;
         state.page = 1;
         rerunCurrent();
-        renderConditions();
         return;
       }
       if (action === 'focus-keyword') {
@@ -3446,7 +3287,6 @@
         if (state.lastQuery) state.lastQuery.exact = true;
         state.page = 1;
         rerunCurrent();
-        renderConditions();
       }
     });
 
@@ -3599,7 +3439,6 @@
       dom.globalSearch.addEventListener('input', function () {
         state.keyword = dom.globalSearch.value;
         if (dom.clearKeyword) dom.clearKeyword.hidden = !dom.globalSearch.value.trim();
-        renderConditions();
         scheduleKeywordFilterLive();
       });
       dom.globalSearch.addEventListener('compositionstart', function () {
@@ -3610,7 +3449,6 @@
         keywordComposing = false;
         state.keyword = dom.globalSearch.value;
         if (dom.clearKeyword) dom.clearKeyword.hidden = !dom.globalSearch.value.trim();
-        renderConditions();
         scheduleKeywordFilterLive();
       });
       dom.globalSearch.addEventListener('keydown', function (event) {
@@ -3631,20 +3469,11 @@
       dom.exactToggle.addEventListener('change', function () {
         state.keywordExact = !!dom.exactToggle.checked;
         updateExactToggle();
-        renderConditions();
         if (String(state.keyword || '').trim()) applyKeywordFilterLive();
       });
     }
-    if (dom.searchBtn) dom.searchBtn.addEventListener('click', submitQuery);
-    if (dom.queryReset) dom.queryReset.addEventListener('click', clearConditions);
     if (dom.panelReset) dom.panelReset.addEventListener('click', clearConditions);
     if (dom.panelSearch) dom.panelSearch.addEventListener('click', submitQuery);
-    if (dom.panelCollapse) {
-      dom.panelCollapse.addEventListener('click', function () {
-        setQueryPanel(false);
-        if (dom.queryExpand) dom.queryExpand.focus();
-      });
-    }
     if (dom.queryExpand) {
       dom.queryExpand.addEventListener('click', function () {
         if (dom.queryExpand.disabled) return;
@@ -3784,7 +3613,6 @@
           state.importState = null;
           if (state.hasQueried) rerunCurrent();
           else {
-            renderResultHead();
             renderResults();
           }
         }
@@ -3867,8 +3695,6 @@
     renderLibraryTabs();
     renderBreadcrumb();
     renderDatasetStrip();
-    renderConditions();
-    renderResultHead();
     renderResults();
     const targetHash = state.variant === 'B'
       ? '#/supply?line=' + encodeURIComponent(state.businessLine)

@@ -10,6 +10,7 @@
   const U = window.ZLT.utils;
   const $ = U.$;
   const $$ = U.$$;
+  const primaryField = U.primaryField;
 
   const ai = {
     initialized: false,
@@ -405,6 +406,22 @@
     return (bl ? bl.name : parts[0]) + ' / ' + (lib ? lib.name : parts[1]);
   }
 
+  function queryScopeRows(scope) {
+    const dataset = D.getDataset(scope.businessLineId, scope.libraryType);
+    if (!dataset || dataset.status !== 'ready') return null;
+    const schema = D.SCHEMAS[dataset.schema] || [];
+    const records = dataset.records.filter(function (record) { return record.recordStatus !== 'deleted'; });
+    return U.queryRecords(records, schema, {
+      keyword: scope.keyword,
+      exact: false,
+      filters: scope.filters,
+      sortField: 'updatedAt',
+      sortDir: 'desc',
+      page: 1,
+      pageSize: 50
+    }).rows;
+  }
+
   function computePlanResult(plan) {
     const items = [];
     const successDatasets = [];
@@ -412,24 +429,13 @@
     const failedIndex = plan.simulatePartial ? findFailedIndex(plan) : -1;
     plan.scopes.forEach(function (scope, index) {
       const code = scope.businessLineId + '.' + scope.libraryType;
-      const dataset = D.getDataset(scope.businessLineId, scope.libraryType);
-      if (index === failedIndex || !dataset || dataset.status !== 'ready') {
+      const rows = index === failedIndex ? null : queryScopeRows(scope);
+      if (!rows) {
         failedDatasets.push(code);
         return;
       }
-      const schema = D.SCHEMAS[dataset.schema] || [];
-      const records = dataset.records.filter(function (record) { return record.recordStatus !== 'deleted'; });
-      const query = U.queryRecords(records, schema, {
-        keyword: scope.keyword,
-        exact: false,
-        filters: scope.filters,
-        sortField: 'updatedAt',
-        sortDir: 'desc',
-        page: 1,
-        pageSize: 50
-      });
       successDatasets.push(code);
-      query.rows.forEach(function (row) {
+      rows.forEach(function (row) {
         items.push({ record: row.record, match: row.match, scope: scope });
       });
     });
@@ -525,15 +531,6 @@
     }).join('') + '</div>';
   }
 
-  function primaryField(schema) {
-    const preferred = ['projectName', 'subject', 'expertName', 'costItemCategory'];
-    for (let i = 0; i < preferred.length; i += 1) {
-      const found = schema.find(function (field) { return field.code === preferred[i]; });
-      if (found) return found;
-    }
-    return schema.find(function (field) { return field.listVisible; }) || schema[0];
-  }
-
   function matchedFieldNames(record, schema, scope) {
     const names = [];
     if (scope.keyword) {
@@ -601,23 +598,12 @@
         const scope = plan.scopes.find(function (s) {
           return s.businessLineId === parts[0] && s.libraryType === parts[1];
         });
-        const dataset = D.getDataset(parts[0], parts[1]);
-        if (!scope || !dataset || dataset.status !== 'ready') {
+        const rows = scope ? queryScopeRows(scope) : null;
+        if (!rows) {
           stillFailed.push(code);
           return;
         }
-        const schema = D.SCHEMAS[dataset.schema] || [];
-        const records = dataset.records.filter(function (record) { return record.recordStatus !== 'deleted'; });
-        const query = U.queryRecords(records, schema, {
-          keyword: scope.keyword,
-          exact: false,
-          filters: scope.filters,
-          sortField: 'updatedAt',
-          sortDir: 'desc',
-          page: 1,
-          pageSize: 50
-        });
-        query.rows.forEach(function (row) {
+        rows.forEach(function (row) {
           newItems.push({ record: row.record, match: row.match, scope: scope });
         });
       });
